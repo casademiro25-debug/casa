@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba GPS</title>
+<style>
+  body { font-family: -apple-system, sans-serif; background:#111; color:#eee; padding:24px; font-size:20px; }
+  button { font-size:24px; padding:16px 28px; border-radius:12px; border:0; background:#2e7d32; color:#fff; }
+  #res { margin-top:24px; line-height:1.6; white-space:pre-line; }
+  .ok { color:#81c784; } .mal { color:#e57373; }
+</style>
+</head>
+<body>
+<h1>Prueba GPS</h1>
+<button onclick="probar()">Ver dónde estoy</button>
+<div id="res"></div>
+<script>
+function probar() {
+  var r = document.getElementById('res');
+  if (!navigator.geolocation) {
+    r.innerHTML = '<span class="mal">Esta app no permite usar la ubicación.</span>';
+    return;
+  }
+  r.textContent = 'Buscando posición…';
+  navigator.geolocation.getCurrentPosition(function (p) {
+    var c = p.coords;
+    r.innerHTML = '<span class="ok">¡Funciona!</span>\n' +
+      'Latitud: ' + c.latitude.toFixed(6) + '\n' +
+      'Longitud: ' + c.longitude.toFixed(6) + '\n' +
+      'Precisión: ± ' + Math.round(c.accuracy) + ' m';
+  }, function (e) {
+    var t = {1: 'Permiso denegado (la app no tiene permiso de ubicación).',
+             2: 'No se pudo saber la posición (sin GPS o sin señal).',
+             3: 'Tardó demasiado en encontrar la posición.'};
+    r.innerHTML = '<span class="mal">No funciona.</span>\n' + (t[e.code] || e.message);
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+</script>
+</body>
+</html>
