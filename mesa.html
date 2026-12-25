@@ -56,6 +56,16 @@ h1{font-size:32px}
 #xf::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--a),#2a3040 45% 55%,var(--b))}
 #xf::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:56px;margin-top:-21px;border-radius:9px;background:linear-gradient(90deg,transparent 46%,#222 46% 54%,transparent 54%),linear-gradient(#f3f5f8,#a9b0ba);box-shadow:0 4px 8px #000a}
 body:not(.live) .desk .kns,body:not(.live) .desk button,body:not(.live) .xf{opacity:.35;pointer-events:none}
+/* radio */
+#tabs{margin-left:auto}
+#tabs button[aria-pressed=true],#rt button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#111318}
+#rq{flex:1 1 220px;min-height:46px;font:17px -apple-system,system-ui,sans-serif;color:var(--ink);background:#0a0c10;border:1px solid var(--line);border-radius:10px;padding:0 14px;-webkit-user-select:text;user-select:text}
+#rl{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}
+#rl li{padding:0;border:1px solid var(--line);border-radius:12px;background:var(--pan);gap:0;overflow:hidden}
+#rl .st{flex:1;display:block;text-align:left;background:none;border:0;min-height:64px;font-size:18px;overflow-wrap:anywhere}
+#rl small{display:block;font-weight:400;font-size:14px;color:var(--dim)}
+#rl .fv{border:0;background:none;font-size:26px;min-width:56px;color:var(--dim)}#rl .fv[aria-pressed=true]{color:var(--ok)}
+#rl li.sel{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 /* canciones y ajustes */
 .two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start;padding-block:22px 60px}
 .two h2{font-size:26px;margin-bottom:10px}
@@ -70,8 +80,18 @@ li span{flex:1;overflow-wrap:anywhere}li button{padding:8px 11px;font-size:15px}
 @media(max-width:900px){.desk .dial{width:42px;height:42px}.kn{font-size:13px}.deck{gap:6px 10px}}
 @media(max-width:700px){.desk,.two{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="w"><h1>Mesa de mezclas <small class="dim" style="font:15px -apple-system,sans-serif">Versión 4</small></h1><span id="mode">Sin sesión</span></header>
-<main class="w" style="padding-top:0">
+<header class="w"><h1>Mesa de mezclas <small class="dim" style="font:15px -apple-system,sans-serif">Versión 5</small></h1><div class="row" id="tabs"><button data-t="mix" aria-pressed="true">Mezclas</button><button data-t="radio" aria-pressed="false">Radio</button></div><span id="mode">Sin sesión</span></header>
+<main class="w" id="radio" style="padding-top:0" hidden>
+<section class="ses">
+  <div class="big" id="rn" style="font-size:28px;overflow-wrap:anywhere">Elige una emisora</div>
+  <div class="row"><button class="pri" id="rp" disabled>Escuchar</button><span class="dim" id="rs">La radio necesita internet.</span></div>
+</section>
+<div class="row" id="rt" style="margin:18px 0 12px"></div>
+<form class="row" id="rf"><input id="rq" type="search" enterkeyhint="search" autocapitalize="sentences" autocomplete="off" placeholder="Buscar emisora por su nombre" aria-label="Buscar emisora"><button>Buscar</button></form>
+<ul id="rl"></ul>
+<p class="dim" style="padding-bottom:50px">El volumen se cambia con los botones del iPad. El ecualizador y la mezcla son solo para tus canciones. Directorio de emisoras: radio-browser.info.</p>
+</main>
+<main class="w" id="mix-v" style="padding-top:0">
 <section class="ses">
   <div class="big" id="now">Añade canciones y prepara la sesión</div>
   <div id="line"></div>
@@ -222,10 +242,50 @@ ses.onended=goOn;ses.onplay=ses.onpause=()=>ui();
 let mj=-1;ses.ontimeupdate=()=>{if(!S||setting)return;const t=sesT();if(!live&&!ses.paused){cursor=t;const rd=readyT();if(raw?t>1&&t<rd-1.5&&(whole()||rd>t+(S.cfg.fade+20)):cover<rd-1&&t>cover-8&&t<cover-1)setSes(t,true)}
   const j=at(t);if(j!==mj){mj=j;try{navigator.mediaSession.metadata=new MediaMetadata({title:S.items[j].title,artist:'Mesa de mezclas'})}catch(e){}}};
 
+/* Radio por internet: suena directa, sin pasar por la mesa, y así sigue con la pantalla apagada */
+const rad={el:new Audio(),on:false,held:false,st:null,list:[],tab:'gal',n:0};let favs=ls('radios');if(!Array.isArray(favs))favs=[];
+rad.el.preload='none';rad.el.setAttribute('playsinline','');
+const RT=[['fav','Mis emisoras'],['gal','Galicia',{countrycode:'ES',state:'Galicia'}],['es','España',{countrycode:'ES'}],['news','Noticias',{countrycode:'ES',tag:'news'}],['rock','Rock',{tag:'rock',countrycode:'ES'}],['80','Años 80',{tag:'80s'}],['xmas','Navidad',{tag:'christmas'}]];
+$('rt').innerHTML=RT.map(t=>`<button data-r="${t[0]}">${t[1]}</button>`).join('');
+async function dirGet(q){const u='/json/stations/search?'+new URLSearchParams(Object.assign({hidebroken:'true',is_https:'true',order:'clickcount',reverse:'true',limit:'80'},q));
+  for(const h of['de1','fi1','all']){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch('https://'+h+'.api.radio-browser.info'+u,{signal:c.signal});if(r.ok)return await r.json()}catch(e){}finally{clearTimeout(t)}}
+  throw 0}
+async function radTab(id,q){rad.tab=id;const k=++rad.n;for(const b of $('rt').children)b.setAttribute('aria-pressed',b.dataset.r===id);
+  if(id==='fav'){rad.list=favs.slice();radList(favs.length?'':'Aún no tienes emisoras guardadas. Toca la estrella de las que te gusten.');return}
+  radList('Buscando emisoras…',true);
+  try{const L=await dirGet(q||RT.find(t=>t[0]===id)[2]);if(k!==rad.n)return;const seen=new Set();
+    rad.list=L.map(s=>({id:String(s.stationuuid),name:String(s.name||'').trim(),url:String(s.url_resolved||s.url||''),sub:[s.state&&String(s.state).replace(/ *\[.*/,'')||s.country,String(s.tags||'').split(',').slice(0,2).join(', ')].filter(Boolean).join(' · ').slice(0,70)}))
+      .filter(s=>s.name&&/^https:/i.test(s.url)&&!seen.has(s.name.toLowerCase())&&seen.add(s.name.toLowerCase()));
+    radList(rad.list.length?'':'No he encontrado ninguna con ese nombre.')}
+  catch(e){if(k===rad.n){rad.list=[];radList('No llego al directorio de emisoras. Mira si hay internet y toca otra vez.')}}}
+function radList(m,only){$('rl').innerHTML=(m?`<li style="padding:16px;grid-column:1/-1">${esc(m)}</li>`:'')+(only?'':rad.list.map((s,i)=>{const f=favs.some(q=>q.id===s.id);return`<li class="${rad.st&&rad.st.id===s.id?'sel':''}"><button class="st" data-i="${i}">${esc(s.name)}<small>${esc(s.sub)}</small></button><button class="fv" data-f="${i}" aria-pressed="${f}" aria-label="${f?'Quitar de':'Guardar en'} mis emisoras">${f?'★':'☆'}</button></li>`}).join(''))}
+$('rl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.f!==undefined){const s=rad.list[+b.dataset.f],i=favs.findIndex(q=>q.id===s.id);i<0?favs.push(s):favs.splice(i,1);ls('radios',favs);radList(rad.tab==='fav'&&!favs.length&&!rad.list.length?'Sin emisoras':'');return}
+  radPlay(rad.list[+b.dataset.i])};
+$('rt').onclick=e=>{const b=e.target.closest('button');if(b)radTab(b.dataset.r)};
+$('rf').onsubmit=e=>{e.preventDefault();const q=$('rq').value.trim();$('rq').blur();if(q)radTab('q',{name:q})};
+$('rp').onclick=()=>{if(rad.on)radStop();else if(rad.st)radPlay(rad.st)};
+function radUI(t){$('rn').textContent=rad.st?rad.st.name:'Elige una emisora';$('rp').disabled=!rad.st;$('rp').textContent=rad.on?'Parar':'Escuchar';if(t!==undefined)$('rs').textContent=t;
+  document.querySelectorAll('#rl li').forEach((l,i)=>{const s=rad.list[i];if(s)l.classList.toggle('sel',!!rad.st&&s.id===rad.st.id)});ui()}
+function radGo(){const el=rad.el;el.src=rad.st.url;el.play().catch(e=>{if(e&&e.name==='NotAllowedError'){radStop();radUI('Toca «Escuchar».')}})}
+function radPlay(s){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(live){leave()}ses.pause();rad.st=s;rad.on=true;rad.held=false;rad.tr=0;ls('radio',s);radGo();radUI('Conectando…');
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio'})}catch(e){}}
+function radStop(){if(!rad.on)return;rad.on=false;clearTimeout(rad.h);rad.el.pause();rad.el.removeAttribute('src');rad.el.load();radUI('Parada')}
+function radStep(n){const L=favs.length>1?favs:rad.list;if(!L.length)return;const i=L.findIndex(q=>rad.st&&q.id===rad.st.id);radPlay(L[(i+n+L.length)%L.length])}
+rad.el.onplaying=()=>{rad.tr=0;clearTimeout(rad.h);if(rad.on)radUI('En directo')};
+rad.el.onwaiting=()=>{if(rad.on)radUI('Cargando…')};
+rad.el.onerror=rad.el.onended=()=>{if(!rad.on)return;clearTimeout(rad.h);if(rad.tr++<3){radUI('Se ha cortado. Vuelvo a conectar…');rad.h=setTimeout(()=>{if(rad.on)radGo()},1500*rad.tr)}else{radStop();radUI('Esta emisora no responde ahora. Prueba otra.')}};
+rad.el.onpause=()=>{if(rad.on&&!rad.el.ended&&rad.el.getAttribute('src')&&!rad.el.error){rad.h=setTimeout(()=>{if(rad.on&&rad.el.paused){radStop();rad.held=true}},1200)}};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const R=b.dataset.t==='radio';$('radio').hidden=!R;$('mix-v').hidden=R;for(const q of $('tabs').children)q.setAttribute('aria-pressed',q===b);
+  if(R){if(!rad.list.length)radTab(favs.length?'fav':'gal')}else eqDraw()};
+rad.st=ls('radio');
+
 /* Coger y soltar los mandos */
 function quiet(d){d.el.tk=(d.el.tk||0)+1;d.el.pause();d.el.onseeked=d.el.onloadedmetadata=d.el.onerror=null;d.el.removeAttribute('src');try{d.el.load()}catch(e){}d.j=-1}
 async function take(from){
-  if(!S||live||taking||document.hidden)return;taking=true;ui();
+  if(!S||live||taking||document.hidden)return;radStop();taking=true;ui();
   try{
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
     graph();ctx.resume().catch(()=>{});let ps=Promise.resolve(true),set=true;
@@ -288,9 +348,9 @@ function jump(j){
 $('play').onclick=()=>{
   if(live){if(D.some(d=>!d.el.paused)){gl=null;D.forEach(d=>d.el.pause());setX(cur)}else D[cur].el.play().catch(()=>{});setTimeout(ui,60);return}
   if(!ses.paused){ses.pause();return}if(cursor>=S.dur-1)cursor=0;take()};
-const nx=()=>{if(live)return $('mix').click();jump(at(sesT())+1)},pv=()=>{if(live){const d=D[cur];if(d.j>=0)d.el.currentTime=S.items[d.j].in;return}const t=ses.paused?cursor:sesT(),j=at(t);jump(t-S.items[j].start>12?j:j-1)};
-$('next').onclick=nx;$('prev').onclick=pv;
-try{const m=navigator.mediaSession;m.setActionHandler('play',()=>{if(!live)ses.play()});m.setActionHandler('pause',()=>{if(live)D.forEach(d=>d.el.pause());else ses.pause()});m.setActionHandler('nexttrack',nx);m.setActionHandler('previoustrack',pv)}catch(e){}
+const nx=()=>{if(rad.on||rad.held)return radStep(1);if(live)return $('mix').click();jump(at(sesT())+1)},pv=()=>{if(rad.on||rad.held)return radStep(-1);if(live){const d=D[cur];if(d.j>=0)d.el.currentTime=S.items[d.j].in;return}const t=ses.paused?cursor:sesT(),j=at(t);jump(t-S.items[j].start>12?j:j-1)};
+$('next').onclick=()=>{rad.held=false;radStop();nx()};$('prev').onclick=()=>{rad.held=false;radStop();pv()};
+try{const m=navigator.mediaSession;m.setActionHandler('play',()=>{if(rad.st&&rad.held)radPlay(rad.st);else if(!live)ses.play()});m.setActionHandler('pause',()=>{if(rad.on){radStop();rad.held=true}else if(live)D.forEach(d=>d.el.pause());else ses.pause()});m.setActionHandler('nexttrack',nx);m.setActionHandler('previoustrack',pv)}catch(e){}
 $('line').onclick=e=>{const b=e.target.closest('button');if(b)jump(+b.dataset.j)};
 function paint(){
   if(!S||!S.items.length)return;const t=live||ses.paused||setting?cursor:sesT(),h=$('head');if(h)h.style.left=clamp(t/S.dur*100,0,100)+'%';
@@ -309,7 +369,7 @@ const cfgKey=c=>JSON.stringify([c.fade,c.level,c.eq]);
 function ui(){
   const has=!!S&&S.items.length>0,n=has?S.items.length:0,k=done(),ch=has&&cfgKey(cfg)!==cfgKey(S.cfg);
   document.body.classList.toggle('live',live);const pl=live?D.some(d=>!d.el.paused):!ses.paused&&!ses.muted;
-  $('mode').textContent=!has?'Sin canciones':live?'Mandas tú':pl?'Suena la sesión':'Lista para sonar';
+  $('mode').textContent=rad.on?'Suena la radio':!has?'Sin canciones':live?'Mandas tú':pl?'Suena la sesión':'Lista para sonar';
   $('play').textContent=pl?'Pausa':'Reproducir';for(const i of['play','prev','next'])$(i).disabled=!has||taking;$('take').disabled=!has||live||taking||!pl;$('save').hidden=!whole();
   $('prep').hidden=!ch;$('bar').hidden=!has||k===n;$('bar').firstChild.style.width=(n?k/n*100:0)+'%';
   $('pt').textContent=!has?'Al añadir canciones ya puedes darle a «Reproducir».':ch?'Has cambiado el ecualizador, el fundido o el volumen. Toca el botón para que también quede con la pantalla apagada.':k===n?'Sesión preparada: '+fmt(S.dur)+'. Puedes apagar la pantalla.':'Preparando por detrás: '+k+' de '+n+'. Ya puedes escuchar. Si apagas la pantalla, las que falten sonarán sin mezclar.';
@@ -396,7 +456,7 @@ setInterval(()=>{tick();if(pend&&!taking&&(live||ses.paused||raw))plan(pend)},50
   const m=await get('session');
   if(m&&m.v===4){let good=true;for(const it of m.items){if(it.est||!good){it.est=true;good=false;continue}const b=await get(it.k),t=await get(it.k+'t');if(b&&t){parts[it.k]=new Blob([b]);parts[it.k+'t']=new Blob([t])}else{it.est=true;good=false}}S=m}
   else if(m){for(let i=0;i<(m.n||0);i++)await del('seg'+i)}
-  list();if(songs.length)plan()})();
-window.__t={get S(){return S},ses,D,get live(){return live},get x(){return x},get raw(){return raw},get cover(){return cover},done,whole,leave,pos,sesT,readyT};
+  list();if(songs.length)plan();radUI()})();
+window.__t={rad,get S(){return S},ses,D,get live(){return live},get x(){return x},get raw(){return raw},get cover(){return cover},done,whole,leave,pos,sesT,readyT};
 }
 </script></body></html>
