@@ -63,12 +63,13 @@ body:not(.live) .deck .kns,body:not(.live) .deck button,body:not(.live) .xf{opac
 .pl .ed{border-left:1px solid var(--line);color:var(--dim);padding:8px 14px}
 .pl.sel{border-color:var(--ok)}.pl.sel .go{background:var(--ok);color:#17140a}.pl.sel .go small{color:#4a4010}
 #rep[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#111318}
-#pe{position:fixed;inset:0;z-index:40;background:#000c;display:grid;place-items:center;padding:14px}
-#pe form{width:min(620px,100%);max-height:100%;background:var(--pan);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-#pe h2{font-size:26px}
+#pe{position:fixed;top:0;left:0;right:0;height:var(--vv,100%);z-index:40;background:#000c;display:flex;align-items:flex-start;justify-content:center;padding:12px;overscroll-behavior:contain}
+body.lock{position:fixed;left:0;right:0;overflow:hidden}
+#pe form{width:min(620px,100%);max-height:100%;overflow:hidden;background:var(--pan);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+#pe h2{font-size:26px;flex:1 1 150px}#pe form>*{flex:none}
 #pn{min-height:48px;font:18px -apple-system,system-ui,sans-serif;color:var(--ink);background:#0a0c10;border:1px solid var(--line);border-radius:10px;padding:0 14px;-webkit-user-select:text;user-select:text}
-#pc{list-style:none;margin:0;padding:0;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:120px;border:1px solid var(--line);border-radius:10px}
-#pc li{padding:0;border-bottom:1px solid var(--line)}#pc button{width:100%;border:0;border-radius:0;background:none;justify-content:flex-start;text-align:left;font-weight:400;min-height:52px;gap:12px}
+#pc{list-style:none;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px}
+#pe #pc{flex:0 1 auto;min-height:60px}#pc li{padding:0;border-bottom:1px solid var(--line)}#pc button{width:100%;border:0;border-radius:0;background:none;justify-content:flex-start;text-align:left;font-weight:400;min-height:52px;gap:12px}
 #pc i{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:600 15px -apple-system,system-ui,sans-serif}
 #pc [aria-pressed=true] i{background:var(--ok);border-color:var(--ok);color:#17140a}
 /* las tres listas */
@@ -76,7 +77,7 @@ body:not(.live) .deck .kns,body:not(.live) .deck button,body:not(.live) .xf{opac
 .box{position:relative;height:226px}
 .in{position:absolute;inset:0 0 auto;min-height:226px;background:#12151b;border:2px solid var(--c);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
 .box.open .in{z-index:20;box-shadow:0 18px 40px #000d}
-.box.open ul{max-height:min(56vh,460px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.box.open ul{max-height:min(56vh,460px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .hd{display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;min-height:46px;cursor:pointer;font-weight:600}
 .hd b{color:var(--c);font-size:19px}.hd span{color:var(--dim);font-size:15px;margin-left:auto}
 .hd i{font-style:normal;color:var(--dim);padding:0 8px;font-size:18px}
@@ -120,7 +121,7 @@ li span{flex:1;overflow-wrap:anywhere}li button{padding:8px 11px;font-size:15px}
 @media(max-width:900px){.desk .dial{width:42px;height:42px}.kn{font-size:13px}.deck{gap:6px 10px}}
 @media(max-width:700px){.desk,.two{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="w"><h1>Mesa de mezclas <small class="dim" style="font:15px -apple-system,sans-serif">Versión 7</small></h1><div class="row" id="tabs"><button data-t="mix" aria-pressed="true">Mezclas</button><button data-t="radio" aria-pressed="false">Radio</button></div><span id="mode">Sin sesión</span></header>
+<header class="w"><h1>Mesa de mezclas <small class="dim" style="font:15px -apple-system,sans-serif">Versión 8</small></h1><div class="row" id="tabs"><button data-t="mix" aria-pressed="true">Mezclas</button><button data-t="radio" aria-pressed="false">Radio</button></div><span id="mode">Sin sesión</span></header>
 <main class="w" id="radio" style="padding-top:0" hidden>
 <section class="ses">
   <div class="big" id="rn" style="font-size:28px;overflow-wrap:anywhere">Elige una emisora</div>
@@ -157,12 +158,11 @@ li span{flex:1;overflow-wrap:anywhere}li button{padding:8px 11px;font-size:15px}
     <button id="save" hidden>Guardar la mezcla como archivo</button></div>
 </section>
 </main>
-<div id="pe" hidden><form><h2 id="ph">Nueva lista</h2>
+<div id="pe" hidden><form><div class="row"><h2 id="ph">Nueva lista</h2><button type="button" id="px">Cancelar</button><button class="pri" id="ps">Guardar</button></div>
 <input id="pn" autocapitalize="sentences" autocomplete="off" maxlength="40" placeholder="Nombre de la lista" aria-label="Nombre de la lista">
 <p class="dim">Toca las canciones en el orden en que quieres que suenen.</p>
 <ul id="pc"></ul>
-<div class="row"><button type="button" id="pa">Todas</button><button type="button" id="p0">Ninguna</button><button type="button" id="pd">Las de los platos</button><label class="btn" for="file">Añadir canciones</label></div>
-<div class="row"><button class="pri" id="ps">Guardar</button><button type="button" id="px">Cancelar</button><button type="button" id="pb" style="margin-left:auto">Borrar lista</button></div></form></div>
+<div class="row"><button type="button" id="pa">Todas</button><button type="button" id="p0">Ninguna</button><button type="button" id="pd">Las de los platos</button><label class="btn" for="file">Añadir canciones</label><button type="button" id="pb" style="color:var(--b)">Borrar lista</button></div></form></div>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -513,7 +513,7 @@ $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let 
     if(!await put('a-'+s.id,ab))bad++;songs.push(s);if(pe){pe.sel.push(s.id);peUI()}list()}
   if(!await saveIdx())bad=bad||1;toast(bad?'Añadidas, pero no se han podido guardar: se perderán al cerrar.':pe?'Añadidas a la lista.':'Añadidas. Arrástralas a los platos.')};
 /* Listas guardadas: un toque y suenan, dando vueltas */
-let PL=[],pe=null,plSig='';
+let lockY=0,PL=[],pe=null,plSig='';
 function plUI(){const sel=S&&S.items.length?S.list:null,k=JSON.stringify([PL,sel]);if(k===plSig)return;plSig=k;
   $('pls').innerHTML=(PL.length?'':'<span class="dim">Guarda tus canciones en listas y ponlas con un toque.</span>')+PL.map(l=>`<span class="pl${l.id===sel?' sel':''}"><button class="go" data-l="${l.id}">${esc(l.name)}&nbsp;<small>${l.songs.length}</small></button><button class="ed" data-e="${l.id}" aria-label="Cambiar la lista ${esc(l.name)}">Editar</button></span>`).join('')+'<button data-e="">+ Nueva lista</button>'}
 $('pls').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)playList(b.dataset.l);else peOpen(b.dataset.e)};
@@ -525,13 +525,16 @@ function playList(id){
   if(!same){raw=null;cover=0;plan(snap(),ids.map((i,n)=>({u:uid(),id:i,q:n%2})),0)}
   S.loop=true;S.list=id;put('session',S);sig='';lists();take(0)}
 $('rep').onclick=()=>{if(!S)return;S.loop=!S.loop;ses.loop=S.loop&&!raw&&whole()&&cover>=S.dur-.5;put('session',S);ui();toast(S.loop?'Al terminar vuelve a empezar.':'Al terminar se para.')};
-function peOpen(id){const l=PL.find(q=>q.id===id);pe={id:l?l.id:'',sel:l?l.songs.filter(i=>songs.some(s=>s.id===i)):[],ask:false};$('ph').textContent=l?'Cambiar la lista':'Nueva lista';$('pn').value=l?l.name:'';$('pb').hidden=!l;$('pb').textContent='Borrar lista';$('pe').hidden=false;peUI();$('pc').scrollTop=0}
+function peOpen(id){const l=PL.find(q=>q.id===id);pe={id:l?l.id:'',sel:l?l.songs.filter(i=>songs.some(s=>s.id===i)):[],ask:false};$('ph').textContent=l?'Cambiar la lista':'Nueva lista';$('pn').value=l?l.name:'';$('pb').hidden=!l;$('pb').textContent='Borrar lista';$('pe').hidden=false;lockY=scrollY;document.body.style.top=-lockY+'px';document.body.classList.add('lock');peFit();peUI();$('pc').scrollTop=0}
 function peUI(){if(!pe)return;const t=$('pc').scrollTop;$('pc').innerHTML=songs.filter(s=>!s.bad).map(s=>{const n=pe.sel.indexOf(s.id);return`<li><button type="button" data-s="${s.id}" aria-pressed="${n>=0}"><i>${n>=0?n+1:''}</i><span>${esc(s.title)} <small class="dim">${s.dur?fmt(s.dur):''}</small></span></button></li>`}).join('')||'<li style="padding:16px" class="dim">Todavía no hay canciones. Toca «Añadir canciones».</li>';$('pc').scrollTop=t;$('ps').textContent=pe.sel.length?'Guardar ('+pe.sel.length+')':'Guardar'}
 $('pc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=pe.sel.indexOf(b.dataset.s);i<0?pe.sel.push(b.dataset.s):pe.sel.splice(i,1);peUI()};
 $('pa').onclick=()=>{for(const s of songs)if(!s.bad&&!pe.sel.includes(s.id))pe.sel.push(s.id);peUI()};
 $('p0').onclick=()=>{pe.sel=[];peUI()};
 $('pd').onclick=()=>{pe.sel=S?[...new Set(S.items.map(i=>i.id))]:[];if(!pe.sel.length)toast('Los platos están vacíos.');peUI()};
-$('px').onclick=()=>{pe=null;$('pe').hidden=true};
+$('px').onclick=()=>{pe=null;$('pn').blur();$('pe').hidden=true;document.body.classList.remove('lock');document.body.style.top='';scrollTo(0,lockY)};
+// el cuadro siempre cabe en lo que se ve, también con el teclado abierto
+function peFit(){const v=window.visualViewport;if(!v||!pe)return;$('pe').style.setProperty('--vv',v.height+'px');$('pe').style.transform=v.offsetTop?`translateY(${v.offsetTop}px)`:''}
+if(window.visualViewport){visualViewport.addEventListener('resize',peFit);visualViewport.addEventListener('scroll',peFit)}
 $('pb').onclick=()=>{if(!pe.ask){pe.ask=true;$('pb').textContent='¿Seguro?';return}PL=PL.filter(l=>l.id!==pe.id);put('lists',PL);$('px').onclick();ui();toast('Lista borrada. Las canciones siguen ahí.')};
 document.querySelector('#pe form').onsubmit=async e=>{e.preventDefault();if(!pe.sel.length)return toast('Toca al menos una canción.');
   const n=$('pn').value.trim()||'Lista '+(PL.length+1),l=PL.find(q=>q.id===pe.id);if(l){l.name=n;l.songs=pe.sel}else PL.push({id:uid(),name:n,songs:pe.sel});
