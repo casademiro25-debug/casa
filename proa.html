@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Proa">
+<meta name="theme-color" content="#10283a">
+<title>Proa</title>
+<style>
+:root{--tinta:#10283a;--mar:#17636d;--proa:#d23a1c;--papel:#fbfaf6;--linea:#d9d8cf;--gris:#566672;--sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#e6e4da;color:var(--tinta);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #e8a13a;outline-offset:2px}
+[hidden]{display:none!important}
+#mapa{position:fixed;inset:0;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#arriba{position:fixed;top:calc(10px + var(--sat));left:10px;right:10px;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:560px;margin:auto}
+#arriba>*{pointer-events:auto}
+#busca{display:flex;background:var(--papel);border-radius:14px;box-shadow:0 2px 10px #10283a40;overflow:hidden}
+#busca input{flex:1;min-width:0;border:0;background:none;padding:12px 14px;font-size:16px;outline:none}
+#busca button{padding:0 16px;font-weight:600;color:var(--mar)}
+#rumbo{align-self:center;background:var(--tinta);color:#fff;border-radius:12px;padding:5px 16px;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums}
+#zona{align-self:center;background:var(--papel);border-radius:20px;padding:9px 16px;font-weight:600;font-size:15px;box-shadow:0 2px 8px #10283a40}
+#lado{position:fixed;right:10px;bottom:calc(112px + var(--sab));display:flex;flex-direction:column;gap:10px}
+.redondo{width:48px;height:48px;border-radius:50%;background:var(--papel);box-shadow:0 2px 8px #10283a4d;display:grid;place-items:center}
+.redondo svg,.barra svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.redondo.on{background:var(--mar);color:#fff}
+.redondo.off{background:var(--tinta);color:#fff}
+#credito{position:fixed;right:4px;bottom:calc(66px + var(--sab));font-size:11px;background:#fbfaf6d9;padding:1px 6px;border-radius:4px}
+#credito a{color:inherit}
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--papel);border-top:1px solid var(--linea);display:flex;padding-bottom:var(--sab);z-index:5}
+.barra button{flex:1;height:62px;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--gris)}
+.barra button.on{color:var(--proa)}
+#hoja{position:fixed;left:0;right:0;bottom:calc(62px + var(--sab));max-height:62vh;background:var(--papel);border-radius:18px 18px 0 0;box-shadow:0 -4px 20px #10283a33;display:flex;flex-direction:column;z-index:4;max-width:600px;margin:auto}
+#hoja header{display:flex;align-items:center;gap:10px;padding:14px 8px 8px 18px}
+#hoja h2{margin:0;font-size:20px;line-height:1.2;flex:1;overflow-wrap:anywhere}
+#cerrar{width:44px;height:44px;font-size:26px;line-height:1;color:var(--gris)}
+#cuerpo{overflow-y:auto;padding:0 18px 20px;-webkit-overflow-scrolling:touch}
+#cuerpo h3{font-size:16px;margin:20px 0 6px}
+#cuerpo p{margin:8px 0}
+.nota{color:var(--gris);font-size:14px}
+.fila{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border-bottom:1px solid var(--linea);text-align:left}
+.fila .t{flex:1;min-width:0;text-align:left}
+.fila b{display:block;font-weight:600;overflow-wrap:anywhere}
+.fila small{color:var(--gris);font-size:14px}
+.fila .d{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;font-size:15px}
+.pt{width:14px;height:14px;border-radius:50%;flex:none}
+.sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:#bcc2c3;position:relative;flex:none;margin:0;transition:background .15s}
+.sw:before{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s}
+.sw:checked{background:var(--mar)}.sw:checked:before{left:22px}
+.bot{background:var(--tinta);color:#fff;border-radius:12px;padding:11px 16px;font-weight:600;min-height:46px;display:inline-flex;align-items:center;text-decoration:none}
+.bot.s{background:#e6e8e4;color:var(--tinta)}.bot.r{background:#fbe6e0;color:#a32a12}
+.bots{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.campo{display:block;margin:12px 0;font-weight:600;font-size:14px}
+.campo input,.campo select,.campo textarea,#cuerpo select{display:block;width:100%;margin-top:4px;padding:11px 12px;font-size:16px;font-weight:400;border:1px solid #aab2b2;border-radius:10px;background:#fff}
+.foto{width:100%;max-height:260px;object-fit:cover;border-radius:12px;background:#ddd;display:block;margin:6px 0}
+.dato{display:grid;grid-template-columns:104px 1fr;gap:8px;font-size:15px;padding:5px 0;border-top:1px solid var(--linea)}
+.dato span:first-child{color:var(--gris)}.dato span:last-child{overflow-wrap:anywhere}
+#cuerpo a:not(.bot){color:var(--mar)}
+#delante{position:fixed;left:10px;right:70px;bottom:calc(74px + var(--sab));background:var(--papel);border-radius:16px;box-shadow:0 2px 14px #10283a4d;padding:8px 14px 4px;max-width:480px;border-top:4px solid var(--proa)}
+#delante .cab{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--gris)}
+#delante select{border:0;background:#e9ebe6;border-radius:8px;padding:6px 8px;font-size:16px}
+#delante .fila{min-height:44px;padding:5px 0}#delante .fila:last-child{border:0}
+#delante p{margin:8px 0}
+#aviso{position:fixed;left:50%;transform:translateX(-50%);top:calc(118px + var(--sat));background:var(--tinta);color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;max-width:min(88vw,420px);z-index:9;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="mapa" aria-label="Mapa"></canvas>
+<div id="arriba">
+ <form id="busca"><input id="q" placeholder="Buscar ciudad o sitio" aria-label="Buscar ciudad o sitio" autocapitalize="sentences" autocomplete="off" enterkeyhint="search"><button>Buscar</button></form>
+ <div id="rumbo" hidden></div>
+ <button id="zona" hidden>Buscar en esta zona</button>
+</div>
+<div id="lado">
+ <button class="redondo" id="ojo" aria-label="Ocultar o mostrar todos los puntos"></button>
+ <button class="redondo" id="norte" aria-label="Poner el norte arriba" hidden><svg viewBox="0 0 24 24"><path d="M12 3l5 17-5-4-5 4z"/></svg></button>
+ <button class="redondo" id="yo" aria-label="Ir a donde estoy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+</div>
+<div id="delante" hidden></div>
+<div id="credito"></div>
+<section id="hoja" hidden><header><h2 id="titulo"></h2><button id="cerrar" aria-label="Cerrar">×</button></header><div id="cuerpo"></div></section>
+<nav class="barra">
+ <button id="bProa"><svg viewBox="0 0 24 24"><path d="M12 3l7 18-7-5-7 5z"/></svg>Proa</button>
+ <button id="bCerca"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Cerca</button>
+ <button id="bMis"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v10H3z"/></svg>Mis puntos</button>
+ <button id="bVer"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>Ver</button>
+</nav>
+<div id="aviso" role="status" hidden></div>
+<input type="file" id="fCopia" accept=".json,application/json" hidden>
+<input type="file" id="fXunta" accept=".xlsx,.csv" hidden>
+<input type="file" id="fFoto" accept="image/*" hidden>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rad=Math.PI/180, mod=(a,n)=>((a%n)+n)%n, difA=(a,b)=>mod(a-b+180,360)-180;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const norma=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+
+/* ---------- Capas y mapas ---------- */
+const CAPAS={
+ gallego:{n:"Patrimonio gallego",d:"Castros, petroglifos, cruceiros, hórreos, pazos, molinos",c:"#1d5fa8"},
+ monumento:{n:"Monumentos e historia",d:"Castillos, murallas, ruinas, esculturas",c:"#8c4a1e"},
+ iglesia:{n:"Iglesias y capillas",d:"",c:"#6a4791"},
+ museo:{n:"Museos y cultura",d:"Museos, galerías, teatros",c:"#a82a5c"},
+ natural:{n:"Miradores y naturaleza",d:"Miradores, playas, parques, cascadas",c:"#2f7a3a"},
+ wiki:{n:"Otros sitios con artículo",d:"Lugares que salen en Wikipedia",c:"#4d5b66"},
+ comer:{n:"Comer y tomar algo",d:"Restaurantes, bares y cafés",c:"#b86a00"},
+ servicio:{n:"Servicios",d:"Aseos, fuentes, turismo, farmacias, cajeros",c:"#00798c"},
+ xunta:{n:"Catálogo del litoral (Xunta)",d:"",c:"#0a4d8c"}
+};
+const wm=(s,l,f)=>(z,x,y)=>`https://www.ign.es/wmts/${s}?layer=${l}&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/${f}&TileMatrix=${z}&TileCol=${x}&TileRow=${y}`;
+const osmA='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const ignA='© <a href="https://www.scne.es" target="_blank" rel="noopener">scne.es</a> / IGN';
+const MAPAS={
+ osm:{n:"Completo (OpenStreetMap)",max:19,u:[(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`],a:osmA},
+ mtn:{n:"Topográfico (IGN, solo España)",max:18,u:[wm("mapa-raster","MTN","jpeg")],a:ignA+" · Puntos "+osmA},
+ foto:{n:"Foto aérea con nombres (IGN, solo España)",max:19,u:[wm("pnoa-ma","OI.OrthoimageCoverage","jpeg"),wm("ign-base","IGNBaseOrto","png")],a:ignA+" · Puntos "+osmA}
+};
+
+/* ---------- Guardado en el dispositivo ---------- */
+let D={carpetas:[{id:"c0",n:"Para visitar",ver:true}],puntos:[],aj:{},xunta:[]};
+const AJ0={mapa:"osm",radio:1000,alcance:500,corr:0,todo:true,capas:{gallego:true,monumento:true,iglesia:true,museo:true,natural:true,wiki:true,comer:false,servicio:false,xunta:true},vista:null};
+let db=null,memoria={};
+function abrirDB(){return new Promise(r=>{try{const q=indexedDB.open("proa",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
+function lee(k){return new Promise(r=>{if(!db)return r(memoria[k]);const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}
+function pon(k,v){return new Promise(r=>{if(!db){memoria[k]=v;return r(true)}try{const t=db.transaction("kv","readwrite");v===undefined?t.objectStore("kv").delete(k):t.objectStore("kv").put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}
+async function guarda(){if(!await pon("datos",D))aviso("No se pudo guardar. Puede que el teléfono no tenga espacio.")}
+let tG;const guardaLuego=()=>{clearTimeout(tG);tG=setTimeout(guarda,800)};
+
+let tA;function aviso(t,ms=4500){$("aviso").textContent=t;$("aviso").hidden=false;clearTimeout(tA);tA=setTimeout(()=>$("aviso").hidden=true,ms)}
+
+/* ---------- Geometría ---------- */
+const aX=lon=>(lon+180)/360, aY=lat=>{const s=Math.sin(lat*rad);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+const aLon=x=>x*360-180, aLat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))/rad;
+function dist(a,b){const p=(b.lat-a.lat)*rad,l=(b.lon-a.lon)*rad,h=Math.sin(p/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(l/2)**2;return 12742000*Math.asin(Math.sqrt(h))}
+function rumboA(a,b){const l=(b.lon-a.lon)*rad;return mod(Math.atan2(Math.sin(l)*Math.cos(b.lat*rad),Math.cos(a.lat*rad)*Math.sin(b.lat*rad)-Math.sin(a.lat*rad)*Math.cos(b.lat*rad)*Math.cos(l))/rad,360)}
+const txtD=m=>m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1).replace(".",",")+" km";
+const CARD=["N","NE","E","SE","S","SO","O","NO"],card=g=>CARD[Math.round(mod(g,360)/45)%8];
+const enGalicia=p=>p.lat>41.8&&p.lat<43.85&&p.lon>-9.35&&p.lon<-6.72;
+function utm(E,N){ // ETRS89 huso 29 a latitud/longitud
+ const a=6378137,f=1/298.257222101,e2=f*(2-f),k=.9996,x=E-500000,M=N/k,mu=M/(a*(1-e2/4-3*e2**2/64-5*e2**3/256)),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+ const p=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu);
+ const ep=e2/(1-e2),C=ep*Math.cos(p)**2,T=Math.tan(p)**2,n=a/Math.sqrt(1-e2*Math.sin(p)**2),R=a*(1-e2)/(1-e2*Math.sin(p)**2)**1.5,d=x/(n*k);
+ return{lat:(p-n*Math.tan(p)/R*(d*d/2-(5+3*T+10*C-4*C*C-9*ep)*d**4/24+(61+90*T+298*C+45*T*T-252*ep-3*C*C)*d**6/720))/rad,
+  lon:-9+(d-(1+2*T+C)*d**3/6+(5-2*C+28*T-3*C*C+8*ep+24*T*T)*d**5/120)/Math.cos(p)/rad}}
+
+/* ---------- Mapa ---------- */
+const cv=$("mapa"),cx=cv.getContext("2d");
+let W=0,H=0,DPR=1,V={x:aX(-8.5446),y:aY(42.8806),z:15.5,r:0},yo=null,sigue=false,proa=false,rumbo=null,pois=[],dib=[],sel=null,sucio=true;
+function medida(){DPR=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;pinta()}
+addEventListener("resize",medida);
+const ancla=()=>({x:W/2,y:proa?H*.56:H*.46});
+const tam=()=>256*2**V.z;
+function aPant(p){const s=tam(),t=-V.r*rad,dx=(aX(p.lon)-V.x)*s,dy=(aY(p.lat)-V.y)*s,a=ancla();return{x:a.x+dx*Math.cos(t)-dy*Math.sin(t),y:a.y+dx*Math.sin(t)+dy*Math.cos(t)}}
+function aMundo(x,y){const s=tam(),t=V.r*rad,a=ancla(),dx=x-a.x,dy=y-a.y;return{x:V.x+(dx*Math.cos(t)-dy*Math.sin(t))/s,y:V.y+(dx*Math.sin(t)+dy*Math.cos(t))/s}}
+const aGeo=(x,y)=>{const m=aMundo(x,y);return{lat:aLat(m.y),lon:aLon(m.x)}};
+const centro=()=>({lat:aLat(V.y),lon:aLon(V.x)});
+const tes=new Map();
+function tesela(u,pide){let t=tes.get(u);if(t){tes.delete(u);tes.set(u,t);return t}
+ if(!pide)return null;t=new Image();t.decoding="async";t.onload=()=>{t.ok=true;pinta()};t.onerror=()=>{setTimeout(()=>tes.delete(u),8000)};t.src=u;tes.set(u,t);
+ if(tes.size>420){const k=tes.keys().next().value;tes.delete(k)}return t}
+function pinta(){sucio=true}
+function dibujaTeselas(){
+ const m=MAPAS[D.aj.mapa],tz=Math.max(2,Math.min(m.max,Math.round(V.z))),n=2**tz,s=tam()/n;
+ const e=[[0,0],[W,0],[0,H],[W,H]].map(q=>aMundo(...q)),x0=Math.floor(Math.min(...e.map(q=>q.x))*n),x1=Math.floor(Math.max(...e.map(q=>q.x))*n),y0=Math.max(0,Math.floor(Math.min(...e.map(q=>q.y))*n)),y1=Math.min(n-1,Math.floor(Math.max(...e.map(q=>q.y))*n));
+ const a=ancla();cx.save();cx.translate(a.x,a.y);cx.rotate(-V.r*rad);
+ for(const u of m.u)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+  const xx=mod(x,n),t=tesela(u(tz,xx,y),true),px=(x/n-V.x)*tam(),py=(y/n-V.y)*tam();
+  if(t.ok)cx.drawImage(t,px,py,s+.6,s+.6);
+  else for(let k=1;k<=4&&tz-k>=2;k++){const f=2**k,p=tesela(u(tz-k,Math.floor(xx/f),Math.floor(y/f)),false);
+   if(p&&p.ok){const w=p.width/f;cx.drawImage(p,mod(xx,f)*w,mod(y,f)*w,w,w,px,py,s+.6,s+.6);break}}
+ }
+ cx.restore()}
+const visible=p=>D.aj.todo&&(p.mio?(p.ver!==false&&(D.carpetas.find(c=>c.id===p.carp)||{ver:true}).ver):D.aj.capas[p.capa]);
+const colorDe=p=>p.mio?"#d23a1c":CAPAS[p.capa].c;
+function todos(){const g=new Set(D.puntos.map(p=>p.ref).filter(Boolean));return[...D.puntos.map(p=>(p.mio=true,p)),...pois.filter(p=>!g.has(p.id)),...(D.xunta||[])].filter(visible)}
+function puntos(){
+ dib=[];const sitio=[],et=[],l=[];
+ for(const p of todos()){const q=aPant(p);if(q.x<-20||q.x>W+20||q.y<-20||q.y>H+20)continue;l.push([p,q])}
+ const peso=p=>(sel===p?100:0)+(p.mio?50:0)+(p.wp||p.wd?10:0)+(p.sin?0:3);
+ l.sort((a,b)=>peso(b[0])-peso(a[0]));
+ const rej=new Map(),clave=(x,y)=>x+"_"+y;
+ for(const[p,q]of l){const gx=Math.floor(q.x/24),gy=Math.floor(q.y/24);let choca=false;
+  for(let i=-1;i<2&&!choca;i++)for(let j=-1;j<2;j++)if((rej.get(clave(gx+i,gy+j))||[]).some(o=>Math.hypot(o.x-q.x,o.y-q.y)<22)){choca=true;break}
+  if(!choca){const k=clave(gx,gy);rej.has(k)?rej.get(k).push(q):rej.set(k,[q]);sitio.push([p,q])}else dib.push({p,q,r:5});}
+ for(const o of dib){cx.beginPath();cx.arc(o.q.x,o.q.y,4,0,7);cx.fillStyle=colorDe(o.p);cx.fill();cx.lineWidth=1.5;cx.strokeStyle="#fff";cx.stroke()}
+ for(const[p,q]of[...sitio].reverse()){const r=sel===p?13:p.mio?11:9;cx.beginPath();
+  if(p.mio){cx.moveTo(q.x,q.y+r+5);cx.arc(q.x,q.y,r,.8,Math.PI-.8,true);cx.closePath()}else cx.arc(q.x,q.y,r,0,7);
+  cx.fillStyle=colorDe(p);cx.fill();cx.lineWidth=sel===p?4:2.5;cx.strokeStyle=sel===p?"#e8a13a":"#fff";cx.stroke();
+  if(p.wp||p.wd||p.mio){cx.beginPath();cx.arc(q.x,q.y,3,0,7);cx.fillStyle="#fff";cx.fill()}
+  dib.push({p,q,r})}
+ if(V.z>=15.4){cx.font='600 13px "Avenir Next",system-ui,sans-serif';cx.textAlign="center";cx.lineJoin="round";
+  for(const[p,q]of sitio){if(p.sin&&V.z<17.5)continue;const t=p.n.length>26?p.n.slice(0,25)+"…":p.n,w=cx.measureText(t).width/2+4,b=[q.x-w,q.y+13,q.x+w,q.y+31];
+   if(et.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])||sitio.some(o=>o[0]!==p&&o[1].x>b[0]-8&&o[1].x<b[2]+8&&o[1].y>b[1]-8&&o[1].y<b[3]+8))continue;
+   et.push(b);cx.lineWidth=4;cx.strokeStyle="#fffffff0";cx.strokeText(t,q.x,q.y+27);cx.fillStyle=colorDe(p);cx.fillText(t,q.x,q.y+27)}}
+}
+function dibujaYo(){if(!yo)return;const q=aPant(yo),mpp=Math.cos(yo.lat*rad)*40075016/tam();
+ if(yo.prec){cx.beginPath();cx.arc(q.x,q.y,yo.prec/mpp,0,7);cx.fillStyle="#17636d1f";cx.fill()}
+ if(proa&&rumbo!=null){const t=(rumbo-V.r-90)*rad,L=D.aj.alcance/mpp,C=15*rad;
+  cx.beginPath();cx.moveTo(q.x,q.y);cx.arc(q.x,q.y,L,t-C,t+C);cx.closePath();cx.fillStyle="#d23a1c24";cx.fill();
+  cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(q.x+Math.cos(t)*Math.max(L,H),q.y+Math.sin(t)*Math.max(L,H));cx.lineWidth=5;cx.strokeStyle="#ffffffd0";cx.stroke();cx.lineWidth=2.5;cx.strokeStyle="#d23a1c";cx.stroke()}
+ cx.save();cx.translate(q.x,q.y);if(rumbo!=null){cx.rotate((rumbo-V.r)*rad);cx.beginPath();cx.moveTo(0,-17);cx.lineTo(11,13);cx.lineTo(0,7);cx.lineTo(-11,13);cx.closePath()}else{cx.beginPath();cx.arc(0,0,9,0,7)}
+ cx.fillStyle="#10283a";cx.fill();cx.lineWidth=2.5;cx.strokeStyle="#fff";cx.stroke();cx.restore()}
+function bucle(){if(sucio){sucio=false;cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#e6e4da";cx.fillRect(0,0,W,H);dibujaTeselas();puntos();dibujaYo();$("norte").hidden=proa||Math.abs(difA(V.r,0))<2;$("norte").firstElementChild.style.transform=`rotate(${-V.r}deg)`;miraZona()}requestAnimationFrame(bucle)}
+function ve(p,z){V.x=aX(p.lon);V.y=aY(p.lat);if(z)V.z=z;pinta()}
+const topeZ=z=>Math.max(3,Math.min(20,z));
+
+/* gestos */
+const ded=new Map();let mov=false,tL,ini,ultTap=0;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ded.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ded.size===1){mov=false;ini={x:e.clientX,y:e.clientY};clearTimeout(tL);tL=setTimeout(()=>{if(!mov&&ded.size===1){mov=true;nuevoPunto(aGeo(ini.x,ini.y))}},600)}else{clearTimeout(tL);mov=true}});
+cv.addEventListener("pointermove",e=>{const d=ded.get(e.pointerId);if(!d)return;const n={x:e.clientX,y:e.clientY};
+ if(ded.size===1){if(!mov&&Math.hypot(n.x-ini.x,n.y-ini.y)<8)return;if(!mov){mov=true;clearTimeout(tL);sigue=false;if(proa)ponProa(false)}
+  const a=aMundo(d.x,d.y),b=aMundo(n.x,n.y);V.x+=a.x-b.x;V.y+=a.y-b.y}
+ else if(ded.size===2){const o=[...ded].find(k=>k[0]!==e.pointerId)[1];const d0=Math.hypot(d.x-o.x,d.y-o.y),d1=Math.hypot(n.x-o.x,n.y-o.y);
+  const m0={x:(d.x+o.x)/2,y:(d.y+o.y)/2},m1={x:(n.x+o.x)/2,y:(n.y+o.y)/2},w=aMundo(m0.x,m0.y);
+  if(d0>10&&d1>10)V.z=topeZ(V.z+Math.log2(d1/d0));
+  if(!proa){V.r=mod(V.r-difA(Math.atan2(n.y-o.y,n.x-o.x)/rad,Math.atan2(d.y-o.y,d.x-o.x)/rad),360)}
+  if(!sigue){const b=aMundo(m1.x,m1.y);V.x+=w.x-b.x;V.y+=w.y-b.y}}
+ V.y=Math.max(0,Math.min(1,V.y));V.x=mod(V.x,1);ded.set(e.pointerId,n);pinta()});
+function suelta(e){if(!ded.has(e.pointerId))return;ded.delete(e.pointerId);clearTimeout(tL);if(ded.size)return;
+ if(!mov&&e.type==="pointerup"){const a=Date.now();
+  let m=null,md=26;for(const o of dib){const k=Math.hypot(o.q.x-e.clientX,o.q.y-e.clientY)-(o.r>5?4:0);if(k<md){md=k;m=o.p}}
+  if(m)ficha(m);else if(a-ultTap<320){const w=aMundo(e.clientX,e.clientY);V.z=topeZ(V.z+1);if(!sigue){const b=aMundo(e.clientX,e.clientY);V.x+=w.x-b.x;V.y+=w.y-b.y}pinta()}else if(!$("hoja").hidden)cierra();
+  ultTap=a}
+ D.aj.vista={...V};guardaLuego()}
+cv.addEventListener("pointerup",suelta);cv.addEventListener("pointercancel",suelta);
+cv.addEventListener("wheel",e=>{e.preventDefault();const w=aMundo(e.clientX,e.clientY);V.z=topeZ(V.z-e.deltaY/300);if(!sigue){const b=aMundo(e.clientX,e.clientY);V.x+=w.x-b.x;V.y+=w.y-b.y}pinta()},{passive:false});
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+
+/* ---------- GPS y brújula ---------- */
+let gps=null,ultB=0;
+function arrancaGPS(){if(gps!=null)return;if(!navigator.geolocation||!isSecureContext){aviso("El GPS solo funciona si abres la app desde una dirección web segura (https), como GitHub.",8000);return}
+ aviso("Buscando tu posición…");
+ gps=navigator.geolocation.watchPosition(g=>{const pr=!yo;yo={lat:g.coords.latitude,lon:g.coords.longitude,prec:g.coords.accuracy};if(pr)$("aviso").hidden=true;
+  if(sigue||pr){if(pr){sigue=true;V.z=Math.max(V.z,16.5)}ve(yo)}
+  if(sigue&&(!ultC||dist(ultC,yo)>ultC.r*.5))cargar(yo);pinta();delante()},
+ e=>{navigator.geolocation.clearWatch(gps);gps=null;sigue=false;aviso(e.code===1?"No tengo permiso para ver tu posición. Actívalo en Ajustes, Privacidad, Localización, Safari.":"No consigo tu posición. Prueba al aire libre.",7000)},{enableHighAccuracy:true,maximumAge:3000,timeout:30000})}
+function brujula(e){let h=null;
+ if(typeof e.webkitCompassHeading==="number"){if(e.webkitCompassHeading<0)return;h=e.webkitCompassHeading}else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+ if(h==null||isNaN(h))return;ultB=Date.now();
+ h=mod(h+((screen.orientation&&screen.orientation.angle)??window.orientation??0)+D.aj.corr,360);
+ rumbo=rumbo==null?h:mod(rumbo+difA(h,rumbo)*.18,360);
+ if(proa){V.r=rumbo;$("rumbo").textContent=Math.round(rumbo)%360+"° "+card(rumbo);const t=Date.now();if(t-tDel>350){tDel=t;delante()}}pinta()}
+let tDel=0,brOn=false;
+async function pideBrujula(){if(brOn)return true;
+ if(typeof DeviceOrientationEvent==="undefined")return false;
+ if(DeviceOrientationEvent.requestPermission){let r="denied";try{r=await DeviceOrientationEvent.requestPermission()}catch(e){}if(r!=="granted")return false}
+ addEventListener("ondeviceorientationabsolute"in window?"deviceorientationabsolute":"deviceorientation",brujula);
+ return brOn=true}
+async function ponProa(on){
+ if(!on){const w=aMundo(0,0);proa=false;const b=aMundo(0,0);V.x+=w.x-b.x;V.y+=w.y-b.y;$("rumbo").hidden=$("delante").hidden=true;$("bProa").classList.remove("on");pinta();return}
+ const p=pideBrujula();arrancaGPS();const ok=await p;
+ if(!ok){aviso("Sin permiso para la brújula. Cierra la página, vuelve a abrirla y pulsa Permitir.",7000);return}
+ proa=true;sigue=true;cierra();$("bProa").classList.add("on");$("rumbo").hidden=false;$("rumbo").textContent=rumbo==null?"Buscando rumbo…":Math.round(rumbo)+"° "+card(rumbo);
+ if(yo)ve(yo,Math.max(V.z,16.5));delFirma="";delante();
+ setTimeout(()=>{if(proa&&!ultB)aviso("Este aparato no da rumbo. La proa necesita un móvil con brújula.",7000)},4000)}
+let delFirma="";
+function delante(){const c=$("delante");if(!proa||!$("hoja").hidden){c.hidden=true;return}c.hidden=false;
+ let l=[];if(yo&&rumbo!=null)l=todos().map(p=>{const d=dist(yo,p);return{p,d,a:Math.abs(difA(rumboA(yo,p),rumbo))}}).filter(o=>o.d<=D.aj.alcance&&o.d>4&&(o.a<=15||(o.d<40&&o.a<30)))
+  .sort((a,b)=>(a.a*8+a.d*.5-(a.p.wp||a.p.wd?60:0)+(a.p.sin?60:0))-(b.a*8+b.d*.5-(b.p.wp||b.p.wd?60:0)+(b.p.sin?60:0))).slice(0,3);
+ if(document.activeElement&&document.activeElement.id==="alc")return;
+ const f=l.map(o=>o.p.id+txtD(o.d)).join()+!!yo+(rumbo==null)+cargando;if(f===delFirma)return;delFirma=f;
+ c.innerHTML=`<div class="cab"><span>Tienes delante</span><select id="alc" aria-label="Hasta qué distancia">${[150,300,500,1000,3000].map(m=>`<option value="${m}"${m===D.aj.alcance?" selected":""}>hasta ${m<1000?m+" m":m/1000+" km"}</option>`)}</select></div>`+
+  (l.length?l.map((o,i)=>`<button class="fila" data-i="${i}"><span class="pt" style="background:${colorDe(o.p)}"></span><span class="t"><b>${esc(o.p.n)}</b></span><span class="d">${txtD(o.d)}</span></button>`).join(""):`<p>${!yo?"Buscando tu posición…":rumbo==null?"Mueve el móvil en forma de ocho.":cargando?"Buscando sitios cerca…":"Nada en esta dirección. Gira o aumenta la distancia."}</p>`);
+ c.querySelectorAll(".fila").forEach(b=>b.onclick=()=>ficha(l[b.dataset.i].p));
+ $("alc").onchange=e=>{D.aj.alcance=+e.target.value;e.target.blur();delFirma="";guarda();pinta();delante()}}
+
+/* ---------- Qué hay cerca ---------- */
+let ultC=null,cargando=false,pend=null;
+const wikiURL=(l,o)=>`https://${l}.wikipedia.org/w/api.php?`+new URLSearchParams({action:"query",format:"json",formatversion:"2",origin:"*",...o});
+async function pide(u,o={},ms=30000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{...o,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+function consulta(c,r){const a=`(around:${r},${c.lat.toFixed(5)},${c.lon.toFixed(5)})`,k=D.aj.capas;let q=`nwr${a}[historic];nwr${a}[tourism~"^(attraction|museum|gallery|viewpoint|artwork|zoo|aquarium|theme_park)$"];nwr${a}[amenity=place_of_worship][name];nwr${a}[amenity~"^(theatre|arts_centre|lavoir)$"];nwr${a}[man_made~"^(lighthouse|watermill|windmill|obelisk|dovecote)$"];nwr${a}[building~"^(horreo|hórreo|granary|watermill|dovecote)$"];nwr${a}[natural~"^(beach|peak|cave_entrance)$"][name];nwr${a}[waterway=waterfall];nwr${a}[leisure~"^(park|garden|nature_reserve)$"][name];`;
+ if(k.comer)q+=`nwr${a}[amenity~"^(restaurant|cafe|bar|pub|ice_cream|fast_food)$"][name];`;
+ if(k.servicio)q+=`nwr${a}[amenity~"^(toilets|drinking_water|pharmacy|atm|taxi)$"];nwr${a}[tourism=information][information=office];`;
+ return`[out:json][timeout:25];(${q});out center 900;`}
+const TIPO={castle:"Castillo",ruins:"Ruinas",memorial:"Monumento conmemorativo",monument:"Monumento",city_gate:"Puerta de la muralla",citywalls:"Muralla",tower:"Torre",church:"Iglesia",chapel:"Capilla",monastery:"Monasterio",building:"Edificio histórico",house:"Casa histórica",bridge:"Puente histórico",aqueduct:"Acueducto",fort:"Fortaleza",tomb:"Sepulcro",wayside_shrine:"Peto o capilla de camino",milestone:"Miliario",boundary_stone:"Marco",ship:"Barco",mine:"Mina",cannon:"Cañón",attraction:"Lugar de interés",museum:"Museo",gallery:"Galería de arte",viewpoint:"Mirador",artwork:"Obra de arte",zoo:"Zoo",aquarium:"Acuario",theme_park:"Parque temático",theatre:"Teatro",arts_centre:"Centro cultural",lighthouse:"Faro",windmill:"Molino de viento",obelisk:"Obelisco",beach:"Playa",peak:"Monte",cave_entrance:"Cueva",park:"Parque",garden:"Jardín",nature_reserve:"Espacio natural",restaurant:"Restaurante",cafe:"Café",bar:"Bar",pub:"Pub",ice_cream:"Heladería",fast_food:"Comida rápida",toilets:"Aseos",drinking_water:"Fuente de agua potable",pharmacy:"Farmacia",atm:"Cajero",taxi:"Taxis"};
+function clasifica(t,p){
+ const g=enGalicia(p),h=t.historic,b=t.building,m=t.man_made,s=(t.site_type||t.archaeological_site||"")+" "+(t.fortification_type||"")+" "+(t.megalith_type||""),nn=norma(t.name);
+ let gt=null;
+ if(/petroglyph|rock.?art/.test(s)||/petroglif/.test(nn))gt="Petroglifo";
+ else if(/hill_?fort|castro/.test(s)||(h==="archaeological_site"&&/\bcastro\b/.test(nn)))gt="Castro";
+ else if(/megalith|tumulus|dolmen|passage/.test(s)||/\b(mamoa|dolmen|anta)\b/.test(nn))gt="Mámoa o dolmen";
+ else if(h==="archaeological_site")gt="Yacimiento arqueológico";
+ else if(h==="wayside_cross")gt=g?"Cruceiro":"Cruz de camino";
+ else if(/^(horreo|hórreo|granary)$/.test(b||"")||/^(horreo|hórreo|granary)$/.test(h||""))gt="Hórreo";
+ else if(m==="watermill"||h==="watermill"||b==="watermill")gt="Molino de agua";
+ else if(m==="dovecote"||b==="dovecote"||h==="dovecote")gt="Palomar";
+ else if(t.amenity==="lavoir"||h==="lavoir")gt="Lavadero";
+ else if(h==="manor"||/^pazo\b/.test(nn))gt=g?"Pazo":"Casa señorial";
+ else if(h==="wayside_shrine"&&g)gt="Peto de ánimas";
+ if(gt)return[g?"gallego":"monumento",gt];
+ if(t.amenity==="place_of_worship"||/^(church|chapel|monastery)$/.test(h||""))return["iglesia",/catedral/.test(nn)?"Catedral":/capela|capilla|ermida|ermita/.test(nn)?"Capilla":t.religion&&t.religion!=="christian"?"Lugar de culto":/mosteir|monaster|convent/.test(nn)?"Monasterio o convento":"Iglesia"];
+ if(/^(museum|gallery)$/.test(t.tourism||""))return["museo",TIPO[t.tourism]];
+ if(/^(theatre|arts_centre)$/.test(t.amenity||""))return["museo",TIPO[t.amenity]];
+ if(/^(restaurant|cafe|bar|pub|ice_cream|fast_food)$/.test(t.amenity||""))return["comer",TIPO[t.amenity]];
+ if(h&&h!=="no")return["monumento",TIPO[h]||"Lugar histórico"];
+ if(t.tourism==="information")return["servicio","Oficina de turismo"];
+ if(/^(toilets|drinking_water|pharmacy|atm|taxi)$/.test(t.amenity||""))return["servicio",TIPO[t.amenity]];
+ if(t.tourism==="viewpoint")return["natural","Mirador"];
+ if(/^(attraction|artwork|zoo|aquarium|theme_park)$/.test(t.tourism||""))return["monumento",TIPO[t.tourism]];
+ if(m)return["monumento",TIPO[m]||"Construcción"];
+ if(t.waterway)return["natural","Cascada"];
+ return["natural",TIPO[t.natural||t.leisure]||"Naturaleza"]}
+function deOSM(j){const o=[];for(const e of j.elements||[]){const p=e.center||e;if(p.lat==null||!e.tags)continue;const t=e.tags,[capa,tipo]=clasifica(t,p),n=t["name:es"]||t.name;
+  o.push({id:e.type[0]+e.id,lat:p.lat,lon:p.lon,n:n||tipo,sin:!n,capa,tipo,t,wp:t.wikipedia||null,wd:t.wikidata||null})}return o}
+function junta(osm,wik){ // une el mismo sitio que venga de varias fuentes
+ const out=[];
+ for(const p of osm){const i=!p.sin&&out.find(o=>!o.sin&&((p.wd&&o.wd===p.wd)||norma(o.n)===norma(p.n))&&dist(o,p)<150);
+  if(i){i.t={...p.t,...i.t};i.wp=i.wp||p.wp;i.wd=i.wd||p.wd}else out.push(p)}
+ for(const w of wik){const a=norma(w.n.replace(/\(.*?\)/g,"")),i=out.find(o=>{if(o.wp===w.wp)return true;const d=dist(o,w);if(d>220||o.sin)return false;const b=norma(o.n),c=norma(o.t&&o.t.name);return a===b||a===c||(d<90&&Math.min(a.length,b.length)>6&&(a.includes(b)||b.includes(a)))});
+  if(i){if(!i.wp||(w.wp.startsWith("es:")&&!i.wp.startsWith("es:")))i.wp=w.wp}else out.push(w)}
+ return out}
+function deWiki(l,j){return((j.query&&j.query.geosearch)||[]).map(g=>{const nn=norma(g.title);let capa="wiki",tipo="Artículo de Wikipedia";
+  if(enGalicia(g)&&/\b(castro|petroglifos?|mamoas?|dolmen|cruceiro|pazo|horreos?|muinos?|lavadoiro|pombal)\b/.test(nn)){capa="gallego";tipo="Patrimonio gallego"}
+  else if(/^(iglesia|igrexa|capilla|capela|catedral|convento|monasterio|mosteiro|ermita|basilica|colegiata)\b/.test(nn)){capa="iglesia";tipo="Iglesia o convento"}
+  else if(/^(museo|teatro|auditorio)\b/.test(nn)){capa="museo";tipo="Cultura"}
+  else if(/^(castillo|castelo|torre|torres|muralla|murallas|puente|ponte|puerta|palacio|monumento|faro)\b/.test(nn)){capa="monumento";tipo="Monumento"}
+  else if(/^(parque|playa|praia|mirador|alameda|jardin)\b/.test(nn)){capa="natural";tipo="Naturaleza"}
+  return{id:"w"+l+g.pageid,lat:g.lat,lon:g.lon,n:g.title.replace(/\s*\((?!.*\d{4}).*?\)$/,""),capa,tipo,t:{},wp:l+":"+g.title,wd:null}})}
+async function cargar(c,r=D.aj.radio){
+ if(cargando){pend=[c,r];return}cargando=true;ultC={...c,r};$("zona").hidden=false;$("zona").textContent="Buscando sitios…";$("zona").disabled=true;delFirma="";delante();
+ const gs=l=>pide(wikiURL(l,{list:"geosearch",gscoord:c.lat+"|"+c.lon,gsradius:Math.min(10000,r),gslimit:"250"})).then(j=>deWiki(l,j));
+ let osm=[],wik=[];const mezcla=()=>{pois=junta(osm,wik);pinta();delFirma="";delante()};
+ const po=pide("https://overpass.private.coffee/api/interpreter",{method:"POST",body:new URLSearchParams({data:consulta(c,r)})},40000).then(j=>{osm=deOSM(j);mezcla()});
+ const pw=Promise.allSettled([gs("es"),...(enGalicia(c)?[gs("gl")]:[])]).then(l=>{wik=l.flatMap(x=>x.status==="fulfilled"?x.value:[]);mezcla();if(l.every(x=>x.status==="rejected"))throw Error("wiki")});
+ const res=await Promise.allSettled([po,pw]);cargando=false;$("zona").disabled=false;$("zona").textContent="Buscar en esta zona";delFirma="";
+ const f=res.filter(x=>x.status==="rejected").length;
+ if(f===2){ultC=null;const a=await lee("ultimos");if(a&&a.pois.length&&dist(a.c,c)<a.c.r*2){pois=a.pois;aviso("Sin conexión. Te enseño lo último que había buscado por aquí.")}else aviso("No se pudo buscar. Revisa la conexión y pulsa «Buscar en esta zona».",6000)}
+ else{if(res[0].status==="rejected")aviso("El servidor de lugares no responde. De momento solo salen los de Wikipedia; prueba en un rato.",6500);else if(!pois.length)aviso("No encontré nada por aquí. Prueba con más distancia en «Ver».");pon("ultimos",{c:ultC,pois})}
+ pinta();delante();if(panel==="cerca")cerca();if(pend){const p=pend;pend=null;cargar(...p)}}
+function miraZona(){if(cargando)return;const c=centro();$("zona").hidden=proa||V.z<11||(!!ultC&&dist(ultC,c)<ultC.r*.6)}
+$("zona").onclick=()=>cargar(centro());
+
+/* ---------- Hojas ---------- */
+let panel=null;
+function hoja(t,h,p=null){panel=p;$("titulo").textContent=t;$("cuerpo").innerHTML=h;$("cuerpo").scrollTop=0;$("hoja").hidden=false;$("delante").hidden=true;for(const[b,n]of[["bCerca","cerca"],["bMis","mis"],["bVer","ver"]])$(b).classList.toggle("on",p===n);$("lado").hidden=$("credito").hidden=false;colocaCredito()}
+function colocaCredito(){$("credito").style.bottom=$("hoja").hidden?"":$("hoja").offsetHeight+66+"px";$("lado").hidden=!$("hoja").hidden}
+new ResizeObserver(colocaCredito).observe($("hoja"));
+function cierra(){calla();$("hoja").hidden=true;panel=null;sel=null;["bCerca","bMis","bVer"].forEach(b=>$(b).classList.remove("on"));colocaCredito();delFirma="";delante();pinta()}
+$("cerrar").onclick=cierra;
+const desde=()=>yo&&dist(yo,centro())<30000?yo:centro();
+const fila=(p,i,o)=>`<button class="fila" data-i="${i}"><span class="pt" style="background:${colorDe(p)}"></span><span class="t"><b>${esc(p.n)}</b><small>${esc(p.mio?(p.nota||"").slice(0,60):p.tipo)}</small></span><span class="d">${txtD(dist(o,p))}</span></button>`;
+function cerca(){const o=desde(),l=todos().filter(p=>!p.mio).map(p=>[p,dist(o,p)]).filter(x=>x[1]<Math.max(D.aj.radio*1.5,1500)).sort((a,b)=>a[1]-b[1]).slice(0,120).map(x=>x[0]);
+ hoja("Qué hay cerca",`<p class="nota">${o===yo?"Distancias desde donde estás.":"Distancias desde el centro del mapa."} ${l.length?"":"No hay sitios a la vista. Pulsa «Buscar en esta zona» o revisa «Ver»."}</p>`+l.map((p,i)=>fila(p,i,o)).join(""),"cerca");
+ $("cuerpo").querySelectorAll(".fila").forEach(b=>b.onclick=()=>{const p=l[b.dataset.i];if(!proa){sigue=false;ve(p,Math.max(V.z,16.5))}ficha(p)})}
+
+const DIAS={Mo:"lu",Tu:"ma",We:"mi",Th:"ju",Fr:"vi",Sa:"sá",Su:"do",PH:"festivos",off:"cerrado"};
+const enlace=u=>{if(!u)return"";if(!/^https?:\/\//i.test(u))u="https://"+u;try{const x=new URL(u);return/^https?:$/.test(x.protocol)?x.href:""}catch(e){return""}};
+function datos(p){const t=p.t||{},l=[];const m=(k,v)=>v&&l.push([k,esc(v)]);
+ m("Horario",(t.opening_hours||"").replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g,x=>DIAS[x]).replace(/;\s*/g,"; "));
+ m("Entrada",t.charge||({yes:"De pago",no:"Gratis"})[t.fee]);
+ m("Dirección",[t["addr:street"],t["addr:housenumber"]].filter(Boolean).join(" "));
+ m("Fecha",t.start_date);m("Estilo",t["building:architecture"]||t.architectural_style);m("Autor",t.artist_name||t.architect);m("Inscripción",t.inscription);m("Detalle",t["description:es"]||t["description:gl"]||t.description);
+ m("Silla de ruedas",({yes:"Accesible",limited:"Acceso parcial",no:"No accesible"})[t.wheelchair]);m("Cocina",(t.cuisine||"").replace(/[;_]/g," "));
+ const tel=t.phone||t["contact:phone"];if(tel)l.push(["Teléfono",`<a href="tel:${esc(tel.replace(/[^\d+]/g,""))}">${esc(tel)}</a>`]);
+ const w=enlace(t.website||t["contact:website"]);if(w)l.push(["Web",`<a href="${esc(w)}" target="_blank" rel="noopener">${esc(new URL(w).hostname.replace("www.",""))}</a>`]);
+ for(const[k,v]of p.ext||[])m(k,v);
+ return l.map(([k,v])=>`<div class="dato"><span>${esc(k)}</span><span>${v}</span></div>`).join("")}
+const cacheW=new Map();
+async function explica(p){
+ let wp=p.wp,desc="",img="";const k=p.wp||p.wd;if(!k)return null;if(cacheW.has(k))return cacheW.get(k);
+ if(p.wd&&/^Q\d+$/.test(p.wd)&&!(wp||"").startsWith("es:")){try{const j=await pide("https://www.wikidata.org/w/api.php?"+new URLSearchParams({action:"wbgetentities",ids:p.wd,props:"sitelinks|descriptions|claims",languages:"es|gl",sitefilter:"eswiki|glwiki",format:"json",origin:"*"}),{},12000),e=j.entities[p.wd];
+  const s=e.sitelinks||{};wp=s.eswiki?"es:"+s.eswiki.title:s.glwiki?"gl:"+s.glwiki.title:wp;desc=((e.descriptions||{}).es||(e.descriptions||{}).gl||{}).value||"";
+  const f=e.claims&&e.claims.P18&&e.claims.P18[0].mainsnak.datavalue;if(f)img="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f.value)+"?width=800"}catch(e){if(!wp)throw e}}
+ let r={txt:desc,img,url:"",idioma:"es"};
+ if(wp){let i=wp.indexOf(":"),l=wp.slice(0,i),t=wp.slice(i+1);if(!/^[a-z-]{2,12}$/.test(l)){l="es";t=wp}
+  const trae=(l,t)=>pide(wikiURL(l,{titles:t,prop:"extracts|pageimages|langlinks",explaintext:"1",exsectionformat:"plain",exchars:"1200",piprop:"thumbnail",pithumbsize:"800",lllang:"es",redirects:"1"}),{},12000).then(j=>j.query.pages[0]);
+  let g=await trae(l,t);if(l!=="es"&&g.langlinks&&g.langlinks[0]){const im=g.thumbnail;t=g.langlinks[0].title;l="es";g=await trae(l,t);g.thumbnail=g.thumbnail||im}
+  if(!g.missing)r={txt:(g.extract||desc).trim(),img:(g.thumbnail||{}).source||img,url:`https://${l}.wikipedia.org/wiki/${encodeURIComponent(g.title.replace(/ /g,"_"))}`,idioma:l}}
+ cacheW.set(k,r);return r}
+function calla(){try{speechSynthesis.cancel()}catch(e){}}
+async function ficha(p){calla();sel=p;pinta();const o=desde(),guardado=p.mio?p:D.puntos.find(x=>x.ref===p.id);
+ const carp=p.mio&&D.carpetas.find(c=>c.id===p.carp);
+ hoja(p.n,`<p class="nota">${esc(p.mio?"En la carpeta "+(carp?carp.n:""):p.tipo)} · a ${txtD(dist(o,p))} al ${card(rumboA(o,p))}${o===yo?"":" del centro del mapa"}</p>
+ <div id="fotoMia"></div>${p.mio&&p.nota?`<p>${esc(p.nota).replace(/\n/g,"<br>")}</p>`:""}
+ <div id="exp">${p.wp||p.wd?'<p class="nota">Buscando la explicación…</p>':""}</div>
+ <div class="bots"><button class="bot" id="guardaP">${guardado?"Editar punto":"Guardar"}</button><a class="bot s" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${p.lat},${p.lon}&dirflg=w">Cómo llegar</a><button class="bot s" id="oir" hidden>Escuchar</button></div>
+ ${datos(p)}<p class="nota">${p.sin||p.mio&&!p.ref?"":`<a target="_blank" rel="noopener" href="https://duckduckgo.com/?q=${encodeURIComponent(p.n+(enGalicia(p)?" patrimoniogalego.net":""))}">Buscar más en internet</a>`}</p>`);
+ $("guardaP").onclick=()=>edita(guardado||{lat:p.lat,lon:p.lon,n:p.n,ref:p.id,tipo:p.tipo,t:p.t,wp:p.wp,wd:p.wd,ext:p.ext});
+ if(p.mio&&p.foto)lee("foto-"+p.id).then(f=>{if(f&&sel===p)$("fotoMia").innerHTML=`<img class="foto" alt="Tu foto" src="${esc(f)}">`});
+ if(!(p.wp||p.wd))return;
+ try{const r=await explica(p);if(sel!==p||!$("exp"))return;
+  $("exp").innerHTML=(r.img?`<img class="foto" alt="" src="${esc(r.img)}" onerror="this.remove()">`:"")+esc(r.txt).split(/\n+/).filter(Boolean).map(x=>`<p>${x}</p>`).join("")+(r.url?`<p class="nota">${r.idioma==="gl"?"Texto en gallego. ":""}<a href="${esc(r.url)}" target="_blank" rel="noopener">Seguir leyendo en Wikipedia</a> (CC BY-SA)</p>`:"");
+  if(r.txt&&"speechSynthesis"in window){const b=$("oir");b.hidden=false;b.onclick=()=>{if(speechSynthesis.speaking){calla();b.textContent="Escuchar";return}const u=new SpeechSynthesisUtterance(r.txt);u.lang=r.idioma==="gl"?"gl-ES":"es-ES";u.onend=u.onerror=()=>b.textContent="Escuchar";speechSynthesis.speak(u);b.textContent="Parar"}}
+ }catch(e){if(sel===p&&$("exp"))$("exp").innerHTML='<p class="nota">No se pudo traer la explicación. Revisa la conexión y vuelve a tocar el sitio.</p>'}}
+
+/* ---------- Mis puntos ---------- */
+function nuevoPunto(g){edita({lat:g.lat,lon:g.lon,n:"",t:{}})}
+let fotoN;
+function edita(p){calla();const nuevo=!p.id||!D.puntos.includes(p);fotoN=undefined;sel=null;
+ hoja(nuevo?"Guardar punto":"Editar punto",`<form id="fp"><label class="campo">Nombre<input id="pN" autocapitalize="sentences" autocomplete="off" value="${esc(p.n)}"></label>
+ <label class="campo">Carpeta<select id="pC">${D.carpetas.map(c=>`<option value="${c.id}"${c.id===(p.carp||D.aj.carp)?" selected":""}>${esc(c.n)}</option>`).join("")}<option value="+">Nueva carpeta…</option></select></label>
+ <label class="campo" id="lNC" hidden>Nombre de la carpeta<input id="pNC" autocapitalize="sentences" autocomplete="off"></label>
+ <label class="campo">Notas<textarea id="pT" rows="3" autocapitalize="sentences">${esc(p.nota||"")}</textarea></label><div id="vF"></div>
+ <div class="bots"><button class="bot">Guardar</button><button type="button" class="bot s" id="pF">${p.foto?"Cambiar foto":"Añadir foto"}</button>${nuevo?"":'<button type="button" class="bot r" id="pB">Borrar</button>'}</div></form>`);
+ $("pC").onchange=()=>{$("lNC").hidden=$("pC").value!=="+";if($("pC").value==="+")$("pNC").focus()};
+ $("pF").onclick=()=>$("fFoto").click();
+ if(!nuevo)$("pB").onclick=async()=>{if($("pB").dataset.s){D.puntos=D.puntos.filter(x=>x!==p);await pon("foto-"+p.id,undefined);await guarda();cierra();aviso("Punto borrado")}else{$("pB").dataset.s=1;$("pB").textContent="Pulsa otra vez para borrar"}};
+ $("fp").onsubmit=async e=>{e.preventDefault();let c=$("pC").value;const n=$("pN").value.trim();if(!n){aviso("Ponle un nombre al punto.");$("pN").focus();return}
+  if(c==="+"){const nc=$("pNC").value.trim();if(!nc){aviso("Ponle un nombre a la carpeta.");$("pNC").focus();return}c=uid();D.carpetas.push({id:c,n:nc,ver:true})}
+  if(nuevo){p={...p,id:uid(),ver:true,f:Date.now()};D.puntos.push(p)}
+  p.mio=true;p.n=n;p.carp=c;p.nota=$("pT").value.trim();D.aj.carp=c;if(fotoN){if(await pon("foto-"+p.id,fotoN))p.foto=true}
+  await guarda();ficha(p);aviso("Guardado",1800)}}
+$("fFoto").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);fotoN=c.toDataURL("image/jpeg",.8);URL.revokeObjectURL(u);if($("vF"))$("vF").innerHTML=`<img class="foto" alt="Foto elegida" src="${fotoN}">`};i.onerror=()=>aviso("No pude leer esa foto.");i.src=u};
+function mis(){const o=desde();hoja("Mis puntos",`<div class="bots"><button class="bot" id="aqui">Marcar donde estoy</button></div><p class="nota">Para marcar otro sitio, deja el dedo apretado en el mapa. El interruptor oculta o muestra cada carpeta y cada punto.</p>`+
+ D.carpetas.map(c=>{const l=D.puntos.filter(p=>p.carp===c.id);return`<div class="fila"><button class="t" data-ren="${c.id}"><b style="font-size:18px">${esc(c.n)}</b><small>${l.length===1?"1 punto":l.length+" puntos"}</small></button><input type="checkbox" class="sw" data-c="${c.id}" aria-label="Mostrar carpeta ${esc(c.n)}"${c.ver?" checked":""}></div>`+
+  l.map(p=>`<div class="fila" style="padding-left:14px"><button class="t" data-p="${p.id}"><b>${esc(p.n)}</b><small>a ${txtD(dist(o,p))}</small></button><input type="checkbox" class="sw" data-v="${p.id}" aria-label="Mostrar ${esc(p.n)}"${p.ver!==false?" checked":""}></div>`).join("")}).join("")+
+ `<h3>Copia de seguridad</h3><p class="nota">Tus puntos se guardan solo en este aparato. Haz una copia de vez en cuando; también sirve para pasarlos al iPad.</p><div class="bots"><button class="bot s" id="cop">Guardar copia</button><button class="bot s" id="rec">Recuperar copia</button></div>`,"mis");
+ const q=s=>$("cuerpo").querySelectorAll(s);
+ q("[data-c]").forEach(b=>b.onchange=()=>{D.carpetas.find(c=>c.id===b.dataset.c).ver=b.checked;guarda();pinta()});
+ q("[data-v]").forEach(b=>b.onchange=()=>{D.puntos.find(p=>p.id===b.dataset.v).ver=b.checked;guarda();pinta()});
+ q("[data-p]").forEach(b=>b.onclick=()=>{const p=D.puntos.find(p=>p.id===b.dataset.p);p.mio=true;if(proa)ponProa(false);sigue=false;ve(p,Math.max(V.z,16));ficha(p)});
+ q("[data-ren]").forEach(b=>b.onclick=()=>carpeta(D.carpetas.find(c=>c.id===b.dataset.ren)));
+ $("aqui").onclick=()=>{if(yo)nuevoPunto(yo);else{arrancaGPS()}};$("cop").onclick=copia;$("rec").onclick=()=>$("fCopia").click()}
+function carpeta(c){const n=D.puntos.filter(p=>p.carp===c.id).length;hoja("Carpeta",`<form id="fc"><label class="campo">Nombre<input id="cN" autocapitalize="sentences" value="${esc(c.n)}"></label><div class="bots"><button class="bot">Guardar</button>${!n&&D.carpetas.length>1?'<button type="button" class="bot r" id="cB">Borrar carpeta</button>':""}</div>${n?'<p class="nota">Para borrarla, primero mueve o borra sus puntos.</p>':""}</form>`);
+ $("fc").onsubmit=async e=>{e.preventDefault();if($("cN").value.trim())c.n=$("cN").value.trim();await guarda();mis()};if($("cB"))$("cB").onclick=async()=>{D.carpetas=D.carpetas.filter(x=>x!==c);await guarda();mis()}}
+async function copia(){const fotos={};for(const p of D.puntos)if(p.foto)fotos[p.id]=await lee("foto-"+p.id);
+ const f=new File([JSON.stringify({app:"proa",v:1,carpetas:D.carpetas,puntos:D.puntos,fotos})],"proa-copia-"+new Date().toISOString().slice(0,10)+".json",{type:"application/json"});
+ if(navigator.canShare&&navigator.canShare({files:[f]})&&/iP|Android|Mac/.test(navigator.userAgent)){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$("fCopia").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=="proa"||!Array.isArray(j.puntos)||!Array.isArray(j.carpetas))throw 0;let n=0;
+  for(const c of j.carpetas)if(!D.carpetas.some(x=>x.id===c.id))D.carpetas.push({id:String(c.id).replace(/[^\w]/g,""),n:String(c.n),ver:c.ver!==false});
+  for(const p of j.puntos)if(isFinite(p.lat)&&isFinite(p.lon)&&!D.puntos.some(x=>x.id===p.id)){p.id=String(p.id).replace(/[^\w]/g,"");p.lat=+p.lat;p.lon=+p.lon;D.puntos.push(p);n++;const ft=(j.fotos||{})[p.id];if(ft)await pon("foto-"+p.id,ft)}
+  await guarda();mis();pinta();aviso(n===1?"Recuperado 1 punto":`Recuperados ${n} puntos`)}catch(x){aviso("Ese archivo no es una copia de Proa.")}};
+
+/* ---------- Ver: capas, mapa, ajustes ---------- */
+function ver(){const k=D.aj.capas;hoja("Ver en el mapa",`<div class="fila"><span class="t"><b>Todos los puntos</b><small>Déjalo apagado para ver el mapa limpio</small></span><input type="checkbox" class="sw" id="vT" aria-label="Todos los puntos"${D.aj.todo?" checked":""}></div>`+
+ Object.entries(CAPAS).filter(([i])=>i!=="xunta"||D.xunta.length).map(([i,c])=>`<label class="fila"><span class="pt" style="background:${c.c}"></span><span class="t"><b>${c.n}</b><small>${i==="xunta"?D.xunta.length+" elementos":c.d}</small></span><input type="checkbox" class="sw" data-k="${i}"${k[i]?" checked":""}></label>`).join("")+
+ `<label class="campo">Mapa de fondo<select id="vM">${Object.entries(MAPAS).map(([i,m])=>`<option value="${i}"${i===D.aj.mapa?" selected":""}>${m.n}</option>`)}</select></label>
+ <label class="campo">Buscar sitios hasta<select id="vR">${[500,1000,2000,5000].map(r=>`<option value="${r}"${r===D.aj.radio?" selected":""}>${r<1000?r+" m":r/1000+" km"} alrededor</option>`)}</select></label>
+ <h3>Corregir la brújula</h3><p class="nota">Si la línea de proa no apunta bien, colócate mirando a algo conocido y ajústala.</p><div class="bots"><button class="bot s" data-g="-5">5° a la izquierda</button><button class="bot s" data-g="5">5° a la derecha</button><button class="bot s" data-g="0">Quitar</button></div><p class="nota" id="vC"></p>
+ <h3>Catálogo del litoral de la Xunta</h3><p class="nota">Más de 2.000 bienes de la costa gallega. <a href="https://abertos.xunta.gal/catalogo/cultura-ocio-deporte/-/dataset/0696/catalogo-bens-valor-cultural-litoral-galicia/001/descarga-directa-ficheiro.xlsx" target="_blank" rel="noopener">Descarga el archivo</a> (240 KB) y cárgalo aquí una sola vez. Datos: Xunta de Galicia, CC BY-SA 4.0.</p><div class="bots"><button class="bot s" id="vX">Cargar archivo</button>${D.xunta.length?'<button class="bot s" id="vQ">Quitar catálogo</button>':""}</div>`,"ver");
+ const cor=()=>$("vC").textContent=D.aj.corr?`Corrección: ${Math.abs(D.aj.corr)}° a la ${D.aj.corr>0?"derecha":"izquierda"}`:"Sin corrección";cor();
+ $("vT").onchange=e=>{D.aj.todo=e.target.checked;ojo();guarda();pinta()};
+ $("cuerpo").querySelectorAll("[data-k]").forEach(b=>b.onchange=()=>{const i=b.dataset.k;k[i]=b.checked;guarda();pinta();if(b.checked&&(i==="comer"||i==="servicio")&&ultC)cargar(ultC,ultC.r)});
+ $("cuerpo").querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const g=+b.dataset.g;D.aj.corr=g?D.aj.corr+g:0;cor();guarda()});
+ $("vM").onchange=e=>{D.aj.mapa=e.target.value;$("credito").innerHTML=MAPAS[D.aj.mapa].a;guarda();pinta()};
+ $("vR").onchange=e=>{D.aj.radio=+e.target.value;guarda();cargar(yo&&sigue?yo:centro())};
+ $("vX").onclick=()=>$("fXunta").click();if($("vQ"))$("vQ").onclick=()=>{D.xunta=[];guarda();ver();pinta()}}
+function ojo(){const on=D.aj.todo;$("ojo").classList.toggle("off",!on);$("ojo").innerHTML=`<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${on?"":'<path d="M4 3l16 18"/>'}</svg>`}
+$("ojo").onclick=()=>{D.aj.todo=!D.aj.todo;ojo();guarda();pinta();delFirma="";delante();aviso(D.aj.todo?"Puntos a la vista":"Puntos ocultos",1500)};
+
+/* lector de Excel/CSV: busca solo las columnas de coordenadas */
+async function hinchar(b){return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}
+async function leeXlsx(buf){const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder();let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 0;
+ let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true),z={};
+ for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),kl=v.getUint16(p+32,true),of=v.getUint32(p+42,true),nom=td.decode(u.subarray(p+46,p+46+nl));z[nom]={m,cs,of};p+=46+nl+xl+kl}
+ const saca=async n=>{const f=z[n];if(!f)return null;const s=f.of+30+v.getUint16(f.of+26,true)+v.getUint16(f.of+28,true),b=u.slice(s,s+f.cs);return new DOMParser().parseFromString(td.decode(f.m?await hinchar(b):b),"text/xml")};
+ const ss=await saca("xl/sharedStrings.xml"),S=ss?[...ss.getElementsByTagNameNS("*","si")].map(x=>[...x.getElementsByTagNameNS("*","t")].map(t=>t.textContent).join("")):[];
+ const hojas=[];for(const k of Object.keys(z).filter(k=>/^xl\/worksheets\/[^/]+\.xml$/.test(k))){const d=await saca(k);hojas.push([...d.getElementsByTagNameNS("*","row")].map(r=>{const f=[];let i=0;for(const c of r.getElementsByTagNameNS("*","c")){const R=(c.getAttribute("r")||"").replace(/\d/g,"");if(R)i=[...R].reduce((a,h)=>a*26+h.charCodeAt(0)-64,0)-1;
+  const t=c.getAttribute("t"),x=c.getElementsByTagNameNS("*",t==="inlineStr"?"t":"v")[0];f[i++]=x?(t==="s"?S[+x.textContent]:x.textContent):""}return Array.from(f,x=>x??"")}))}return hojas}
+function leeCSV(t){const s=(t.split("\n")[0].match(/;/g)||[]).length?";":",",o=[];let f=[],c="",q=false;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"')q=true;else if(h===s){f.push(c);c=""}else if(h==="\n"){f.push(c.replace(/\r$/,""));o.push(f);f=[];c=""}else c+=h}if(c||f.length){f.push(c);o.push(f)}return[o]}
+const num=x=>{let s=String(x??"").trim();if(!/^-?[\d.,]+$/.test(s))return NaN;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");return+s};
+function extrae(fs){const nc=Math.max(0,...fs.map(f=>f.length)),R={E:[460000,700000],N:[4620000,4870000],lat:[41.7,43.9],lon:[-9.4,-6.6]},cu={};
+ for(const k in R){let mj=0;for(let c=0;c<nc;c++){const h=fs.filter(f=>{const v=num(f[c]);return v>=R[k][0]&&v<=R[k][1]}).length;if(h>mj&&h>fs.length*.4){mj=h;cu[k]=c}}}
+ const U=cu.E!=null&&cu.N!=null,G=cu.lat!=null&&cu.lon!=null;if(!U&&!G)return[];
+ const ci=fs.findIndex(f=>{const v=num(f[U?cu.N:cu.lat]);return v>41}),cab=(ci>0?fs[ci-1]:[]).map(x=>String(x).trim());
+ const hay=r=>cab.findIndex(c=>r.test(norma(c)));let cn=hay(/denomina|^nome\b|^nombre\b/);if(cn<0)cn=hay(/elemento/);const ct=hay(/tipo|categor|clasif/);
+ const usa=new Set([cu.E,cu.N,cu.lat,cu.lon,cn]);const o=[];
+ fs.slice(Math.max(0,ci)).forEach((f,i)=>{const g=G?{lat:num(f[cu.lat]),lon:num(f[cu.lon])}:utm(num(f[cu.E]),num(f[cu.N]));if(!enGalicia(g))return;const tp=String(f[ct]||"").trim()||"Bien del litoral";
+  o.push({id:"x"+i,lat:g.lat,lon:g.lon,n:String(f[cn]||"").trim()||tp,capa:"xunta",tipo:tp,t:{},ext:cab.map((c,j)=>[c,String(f[j]||"").trim()]).filter(([c,v],j)=>c&&v&&!usa.has(j)).slice(0,14)})});return o}
+$("fXunta").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;aviso("Leyendo el archivo…");try{const hs=/\.csv$/i.test(f.name)?leeCSV(await f.text()):await leeXlsx(await f.arrayBuffer());const l=hs.map(extrae).sort((a,b)=>b.length-a.length)[0]||[];if(!l.length){aviso("No encontré coordenadas en ese archivo.",6000);return}D.xunta=l;D.aj.capas.xunta=true;await guarda();ver();pinta();aviso(l.length+" elementos añadidos al mapa")}catch(x){aviso("No pude leer ese archivo.",6000)}};
+
+/* ---------- Botones ---------- */
+$("bProa").onclick=()=>ponProa(!proa);
+$("bCerca").onclick=()=>panel==="cerca"?cierra():cerca();
+$("bMis").onclick=()=>panel==="mis"?cierra():mis();
+$("bVer").onclick=()=>panel==="ver"?cierra():ver();
+$("yo").onclick=()=>{sigue=true;arrancaGPS();if(yo){ve(yo,Math.max(V.z,16));if(!ultC||dist(ultC,yo)>ultC.r*.5)cargar(yo)}};
+$("norte").onclick=()=>{V.r=0;pinta()};
+$("busca").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim();if(!q)return;$("q").blur();aviso("Buscando…");
+ try{const l=await pide("https://nominatim.openstreetmap.org/search?"+new URLSearchParams({q,format:"jsonv2",limit:"6","accept-language":"es"}),{},12000);$("aviso").hidden=true;if(!l.length){aviso("No encontré «"+q+"».");return}
+  const va=r=>{if(proa)ponProa(false);sigue=false;cierra();const p={lat:+r.lat,lon:+r.lon};ve(p,/city|town|village|municipality|administrative/.test(r.type+r.addresstype)?15.4:17);cargar(p)};
+  if(l.length===1)return va(l[0]);hoja("¿Cuál es?",l.map((r,i)=>`<button class="fila" data-i="${i}"><span class="t"><b>${esc(r.name||r.display_name.split(",")[0])}</b><small>${esc(r.display_name)}</small></span></button>`).join(""));$("cuerpo").querySelectorAll(".fila").forEach(b=>b.onclick=()=>va(l[b.dataset.i]))}
+ catch(x){aviso("No se pudo buscar. Revisa la conexión.")}};
+document.addEventListener("input",e=>{const t=e.target;if((t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&t.type==="text"))&&t.value&&!e.isComposing){const m=t.value[0].toLocaleUpperCase("es");if(m!==t.value[0]){const s=t.selectionStart;t.value=m+t.value.slice(1);t.setSelectionRange(s,s)}}});
+
+(async()=>{await abrirDB();const g=await lee("datos");if(g)D={...D,...g};D.aj={...AJ0,...D.aj,capas:{...AJ0.capas,...(D.aj.capas||{})}};if(!MAPAS[D.aj.mapa])D.aj.mapa="osm";if(D.aj.vista)V={...V,...D.aj.vista};
+ try{navigator.storage.persist()}catch(e){}
+ $("credito").innerHTML=MAPAS[D.aj.mapa].a;ojo();medida();bucle();
+ const u=await lee("ultimos");if(u&&dist(u.c,centro())<u.c.r*2){pois=u.pois;ultC=u.c;pinta()}
+ if(!g)hoja("Proa",`<p>Mira qué tienes cerca y qué tienes delante.</p><p>Pulsa <b>Empezar</b> y permite la ubicación. Después, con <b>Proa</b>, el mapa gira contigo y la línea roja señala hacia dónde miras.</p><p class="nota">Tu posición se usa para buscar sitios en Wikipedia y OpenStreetMap. Tus puntos se guardan solo en este aparato.</p><div class="bots"><button class="bot" id="emp">Empezar</button></div>`),$("emp").onclick=()=>{guarda();cierra();sigue=true;arrancaGPS()}})();
+</script>
+</body>
+</html>
