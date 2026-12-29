@@ -65,7 +65,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #delante select{border:0;background:#e9ebe6;border-radius:8px;padding:6px 8px;font-size:16px}
 #delante .fila{min-height:44px;padding:5px 0}#delante .fila:last-child{border:0}
 #delante p{margin:8px 0}
-#aviso{position:fixed;left:50%;transform:translateX(-50%);top:calc(118px + var(--sat));background:var(--tinta);color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;max-width:min(88vw,420px);z-index:9;text-align:center}
+#aviso{position:fixed;left:50%;transform:translateX(-50%);top:calc(118px + var(--sat));background:var(--tinta);color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;width:max-content;max-width:min(92vw,420px);z-index:9;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -277,17 +277,50 @@ function delante(){const c=$("delante");if(!proa||!$("hoja").hidden){c.hidden=tr
 let ultC=null,cargando=false,pend=null;
 const wikiURL=(l,o)=>`https://${l}.wikipedia.org/w/api.php?`+new URLSearchParams({action:"query",format:"json",formatversion:"2",origin:"*",...o});
 async function pide(u,o={},ms=30000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{...o,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
-function consulta(c,r){const a=`(around:${r},${c.lat.toFixed(5)},${c.lon.toFixed(5)})`,k=D.aj.capas;let q=`nwr${a}[historic];nwr${a}[tourism~"^(attraction|museum|gallery|viewpoint|artwork|zoo|aquarium|theme_park)$"];nwr${a}[amenity=place_of_worship][name];nwr${a}[amenity~"^(theatre|arts_centre|lavoir)$"];nwr${a}[man_made~"^(lighthouse|watermill|windmill|obelisk|dovecote)$"];nwr${a}[building~"^(horreo|hórreo|granary|watermill|dovecote)$"];nwr${a}[natural~"^(beach|peak|cave_entrance)$"][name];nwr${a}[waterway=waterfall];nwr${a}[leisure~"^(park|garden|nature_reserve)$"][name];`;
- if(k.comer)q+=`nwr${a}[amenity~"^(restaurant|cafe|bar|pub|ice_cream|fast_food)$"][name];`;
- if(k.servicio)q+=`nwr${a}[amenity~"^(toilets|drinking_water|pharmacy|atm|taxi)$"];nwr${a}[tourism=information][information=office];`;
- return`[out:json][timeout:25];(${q});out center 900;`}
+function consulta(c,r){const k=D.aj.capas,dl=r/111320,dn=dl/Math.cos(c.lat*rad),b=[c.lat-dl,c.lon-dn,c.lat+dl,c.lon+dn].map(x=>x.toFixed(4)).join();
+ return`[out:json][timeout:20][bbox:${b}];(nwr[historic];nwr[tourism~"^(attraction|museum|gallery|viewpoint|artwork|zoo|aquarium|theme_park${k.servicio?"|information":""})$"];nwr[amenity~"^(place_of_worship|theatre|arts_centre|lavoir${k.comer?"|restaurant|cafe|bar|pub|ice_cream|fast_food":""}${k.servicio?"|toilets|drinking_water|pharmacy|atm|taxi":""})$"];nwr[man_made~"^(lighthouse|watermill|windmill|obelisk|dovecote)$"];nwr[building~"^(horreo|hórreo|granary|watermill|dovecote)$"];nwr[natural~"^(beach|peak|cave_entrance)$"][name];nwr[waterway=waterfall];nwr[leisure~"^(park|garden|nature_reserve)$"][name];);out center 900;`}
+/* Servidor principal: Postpass, los mismos datos de OpenStreetMap consultados con SQL */
+function consultaSQL(c,r){const dy=r/111320,dx=dy/Math.cos(c.lat*rad),k=D.aj.capas,v=t=>`tags->>'${t}'`,en=(t,l)=>`${v(t)} IN (${l.split(" ").map(x=>`'${x}'`)})`,nom=q=>`(${q} AND tags->>'name' IS NOT NULL)`;
+ const w=[`${v("historic")} IS NOT NULL`,en("tourism","attraction museum gallery viewpoint artwork zoo aquarium theme_park"),en("amenity","place_of_worship theatre arts_centre lavoir"),en("man_made","lighthouse watermill windmill obelisk dovecote"),en("building","horreo hórreo granary watermill dovecote"),nom(en("natural","beach peak cave_entrance")),`${v("waterway")}='waterfall'`,nom(en("leisure","park garden nature_reserve"))];
+ if(k.comer)w.push(nom(en("amenity","restaurant cafe bar pub ice_cream fast_food")));
+ if(k.servicio)w.push(en("amenity","toilets drinking_water pharmacy atm taxi"),`${v("information")}='office'`);
+ return`SELECT osm_type, osm_id, tags, ST_PointOnSurface(geom) AS geom FROM postpass_pointpolygon WHERE geom && ST_MakeEnvelope(${[c.lon-dx,c.lat-dy,c.lon+dx,c.lat+dy].map(x=>x.toFixed(4))},4326) AND (${w.join(" OR ")}) LIMIT 1200`}
+async function dePostpass(c,r){const j=await pide("https://postpass.geofabrik.de/api/interpreter?"+new URLSearchParams({data:consultaSQL(c,r)}),{},20000);
+ if(!Array.isArray(j.features))throw Error("formato");
+ return deOSM({elements:j.features.map(f=>{const p=f.properties||{},g=(f.geometry||{}).coordinates;let t=p.tags;if(typeof t==="string")try{t=JSON.parse(t)}catch(e){t=null}
+  return g&&t?{type:({N:"node",W:"way",R:"relation"})[String(p.osm_type||"N")[0].toUpperCase()]||"node",id:Math.abs(p.osm_id),lat:g[1],lon:g[0],tags:t}:{}})})}
+/* Los sitios de cada zona se guardan 30 días; si el servidor está ocupado se espera sin insistir. */
+let zonas=[],espera={hasta:0,n:0},tEsp=0;
+const faltan=()=>Math.max(1,Math.ceil((espera.hasta-Date.now())/60000));
+function zonaGuardada(c,r,vieja){const k=D.aj.capas;return zonas.filter(z=>z.r>=r&&dist(z.c,c)<=z.r*.4&&(vieja||(Date.now()-z.f<2592e6&&(z.comer||!k.comer)&&(z.serv||!k.servicio)))).sort((a,b)=>dist(a.c,c)-dist(b.c,c))[0]}
+async function lugares(c,r){
+ const z=zonaGuardada(c,r);if(z)return z.osm;
+ const apunta=o=>{espera={hasta:0,n:0};pon("espera2",espera);zonas=[{c:{lat:c.lat,lon:c.lon},r,f:Date.now(),comer:D.aj.capas.comer,serv:D.aj.capas.servicio,osm:o},...zonas].slice(0,30);pon("zonas",zonas);return o};
+ if(Date.now()<espera.hasta)throw Error("espera");
+ try{return apunta(await dePostpass(c,r))}catch(e){}
+ const ct=new AbortController(),t=setTimeout(()=>ct.abort(),35000);
+ try{const q=await fetch("https://overpass.private.coffee/api/interpreter",{method:"POST",body:new URLSearchParams({data:consulta(c,r)}),signal:ct.signal});
+  const x=await q.text(),j=q.ok&&x[0]==="{"?JSON.parse(x):null;
+  if(!j||(/error/i.test(j.remark||"")&&!j.elements.length)){const m=x.match(/blocked for (\d+) minute/i);throw Object.assign(Error("ocupado"),{min:m?+m[1]+1:Math.ceil((+q.headers.get("retry-after")||0)/60)})}
+  return apunta(deOSM(j))}
+ catch(e){if(navigator.onLine!==false){const n=espera.n+1;espera={n,hasta:Date.now()+Math.max(e.min||0,[2,5,15,30][Math.min(n,4)-1])*60000};pon("espera2",espera);
+   clearTimeout(tEsp);tEsp=setTimeout(()=>{if(ultC)cargar(ultC,ultC.r)},espera.hasta-Date.now()+2000)}throw e}
+ finally{clearTimeout(t)}}
+/* Wikidata: monumentos con coordenadas aunque no tengan artículo */
+async function deWikidata(c,r){const api=o=>pide("https://www.wikidata.org/w/api.php?"+new URLSearchParams({format:"json",formatversion:"2",origin:"*",...o}),{},15000);
+ const g=(((await api({action:"query",list:"geosearch",gscoord:c.lat+"|"+c.lon,gsradius:Math.min(10000,r),gslimit:"200"})).query||{}).geosearch||[]).filter(x=>/^Q\d+$/.test(x.title)),o=[];
+ for(let i=0;i<g.length;i+=50){const e=(await api({action:"wbgetentities",ids:g.slice(i,i+50).map(x=>x.title).join("|"),props:"labels|descriptions|sitelinks",languages:"es|gl",sitefilter:"eswiki|glwiki"})).entities||{};
+  for(const x of g.slice(i,i+50)){const w=e[x.title];if(!w)continue;const l=w.labels||{},n=(l.es||l.gl||{}).value;if(!n)continue;const ds=((w.descriptions||{}).es||(w.descriptions||{}).gl||{}).value||"",[capa,tipo]=porNombre(n,x,ds),sl=w.sitelinks||{};
+   if(capa==="wiki")continue;
+   o.push({id:"d"+x.title,lat:x.lat,lon:x.lon,n,capa,tipo,t:{},wd:x.title,wp:sl.eswiki?"es:"+sl.eswiki.title:sl.glwiki?"gl:"+sl.glwiki.title:null})}}
+ return o}
 const TIPO={castle:"Castillo",ruins:"Ruinas",memorial:"Monumento conmemorativo",monument:"Monumento",city_gate:"Puerta de la muralla",citywalls:"Muralla",tower:"Torre",church:"Iglesia",chapel:"Capilla",monastery:"Monasterio",building:"Edificio histórico",house:"Casa histórica",bridge:"Puente histórico",aqueduct:"Acueducto",fort:"Fortaleza",tomb:"Sepulcro",wayside_shrine:"Peto o capilla de camino",milestone:"Miliario",boundary_stone:"Marco",ship:"Barco",mine:"Mina",cannon:"Cañón",attraction:"Lugar de interés",museum:"Museo",gallery:"Galería de arte",viewpoint:"Mirador",artwork:"Obra de arte",zoo:"Zoo",aquarium:"Acuario",theme_park:"Parque temático",theatre:"Teatro",arts_centre:"Centro cultural",lighthouse:"Faro",windmill:"Molino de viento",obelisk:"Obelisco",beach:"Playa",peak:"Monte",cave_entrance:"Cueva",park:"Parque",garden:"Jardín",nature_reserve:"Espacio natural",restaurant:"Restaurante",cafe:"Café",bar:"Bar",pub:"Pub",ice_cream:"Heladería",fast_food:"Comida rápida",toilets:"Aseos",drinking_water:"Fuente de agua potable",pharmacy:"Farmacia",atm:"Cajero",taxi:"Taxis"};
 function clasifica(t,p){
  const g=enGalicia(p),h=t.historic,b=t.building,m=t.man_made,s=(t.site_type||t.archaeological_site||"")+" "+(t.fortification_type||"")+" "+(t.megalith_type||""),nn=norma(t.name);
  let gt=null;
  if(/petroglyph|rock.?art/.test(s)||/petroglif/.test(nn))gt="Petroglifo";
  else if(/hill_?fort|castro/.test(s)||(h==="archaeological_site"&&/\bcastro\b/.test(nn)))gt="Castro";
- else if(/megalith|tumulus|dolmen|passage/.test(s)||/\b(mamoa|dolmen|anta)\b/.test(nn))gt="Mámoa o dolmen";
+ else if(/megalith|tumulus|dolmen|passage/.test(s)||(t.tourism!=="artwork"&&/\b(mamoa|dolmen|anta)\b/.test(nn)))gt="Mámoa o dolmen";
  else if(h==="archaeological_site")gt="Yacimiento arqueológico";
  else if(h==="wayside_cross")gt=g?"Cruceiro":"Cruz de camino";
  else if(/^(horreo|hórreo|granary)$/.test(b||"")||/^(horreo|hórreo|granary)$/.test(h||""))gt="Hórreo";
@@ -315,26 +348,26 @@ function junta(osm,wik){ // une el mismo sitio que venga de varias fuentes
  const out=[];
  for(const p of osm){const i=!p.sin&&out.find(o=>!o.sin&&((p.wd&&o.wd===p.wd)||norma(o.n)===norma(p.n))&&dist(o,p)<150);
   if(i){i.t={...p.t,...i.t};i.wp=i.wp||p.wp;i.wd=i.wd||p.wd}else out.push(p)}
- for(const w of wik){const a=norma(w.n.replace(/\(.*?\)/g,"")),i=out.find(o=>{if(o.wp===w.wp)return true;const d=dist(o,w);if(d>220||o.sin)return false;const b=norma(o.n),c=norma(o.t&&o.t.name);return a===b||a===c||(d<90&&Math.min(a.length,b.length)>6&&(a.includes(b)||b.includes(a)))});
-  if(i){if(!i.wp||(w.wp.startsWith("es:")&&!i.wp.startsWith("es:")))i.wp=w.wp}else out.push(w)}
+ for(const w of wik){const a=norma(w.n.replace(/\(.*?\)/g,"")),i=out.find(o=>{if((w.wp&&o.wp===w.wp)||(w.wd&&o.wd===w.wd))return true;const d=dist(o,w);if(d>220||o.sin)return false;const b=norma(o.n),c=norma(o.t&&o.t.name);return a===b||a===c||(d<90&&Math.min(a.length,b.length)>6&&(a.includes(b)||b.includes(a)))});
+  if(i){i.wd=i.wd||w.wd;if(w.wp&&(!i.wp||(w.wp.startsWith("es:")&&!i.wp.startsWith("es:"))))i.wp=w.wp;if(i.capa==="wiki"&&w.capa!=="wiki"){i.capa=w.capa;i.tipo=w.tipo}}else out.push(w)}
  return out}
-function deWiki(l,j){return((j.query&&j.query.geosearch)||[]).map(g=>{const nn=norma(g.title);let capa="wiki",tipo="Artículo de Wikipedia";
-  if(enGalicia(g)&&/\b(castro|petroglifos?|mamoas?|dolmen|cruceiro|pazo|horreos?|muinos?|lavadoiro|pombal)\b/.test(nn)){capa="gallego";tipo="Patrimonio gallego"}
-  else if(/^(iglesia|igrexa|capilla|capela|catedral|convento|monasterio|mosteiro|ermita|basilica|colegiata)\b/.test(nn)){capa="iglesia";tipo="Iglesia o convento"}
-  else if(/^(museo|teatro|auditorio)\b/.test(nn)){capa="museo";tipo="Cultura"}
-  else if(/^(castillo|castelo|torre|torres|muralla|murallas|puente|ponte|puerta|palacio|monumento|faro)\b/.test(nn)){capa="monumento";tipo="Monumento"}
-  else if(/^(parque|playa|praia|mirador|alameda|jardin)\b/.test(nn)){capa="natural";tipo="Naturaleza"}
-  return{id:"w"+l+g.pageid,lat:g.lat,lon:g.lon,n:g.title.replace(/\s*\((?!.*\d{4}).*?\)$/,""),capa,tipo,t:{},wp:l+":"+g.title,wd:null}})}
+function porNombre(n,g,ds=""){const nn=norma(n),dd=norma(ds),x=nn+" "+dd;
+ if(enGalicia(g)){const m=x.match(/\b(castro|petroglifos?|mamoas?|dolmen|cruceiro|pazo|horreos?|muinos?|lavadoiro|pombal)\b/);if(m)return["gallego",({castro:"Castro",cruceiro:"Cruceiro",pazo:"Pazo",dolmen:"Dolmen",lavadoiro:"Lavadero",pombal:"Palomar"})[m[1]]||(m[1][0]==="p"?"Petroglifo":m[1].startsWith("ma")?"Mámoa":m[1][0]==="h"?"Hórreo":"Molino")]}
+ const p=/^(iglesia|igrexa|capilla|capela|catedral|convento|monasterio|mosteiro|ermita|basilica|colegiata)\b/,m=/^(museo|teatro|auditorio)\b/,h=/^(castillo|castelo|torre|torres|muralla|murallas|puente|ponte|puerta|palacio|monumento|faro|yacimiento|escultura)\b/,t=/^(parque|playa|praia|mirador|alameda|jardin|cascada|fervenza)\b/;
+ for(const y of[nn,dd]){if(p.test(y))return["iglesia","Iglesia o convento"];if(m.test(y))return["museo","Cultura"];if(h.test(y))return["monumento","Monumento"];if(t.test(y))return["natural","Naturaleza"]}
+ return["wiki","Artículo de Wikipedia"]}
+function deWiki(l,j){return((j.query&&j.query.geosearch)||[]).map(g=>{const[capa,tipo]=porNombre(g.title,g);return{id:"w"+l+g.pageid,lat:g.lat,lon:g.lon,n:g.title.replace(/\s*\((?!.*\d{4}).*?\)$/,""),capa,tipo,t:{},wp:l+":"+g.title,wd:null}})}
 async function cargar(c,r=D.aj.radio){
  if(cargando){pend=[c,r];return}cargando=true;ultC={...c,r};$("zona").hidden=false;$("zona").textContent="Buscando sitios…";$("zona").disabled=true;delFirma="";delante();
  const gs=l=>pide(wikiURL(l,{list:"geosearch",gscoord:c.lat+"|"+c.lon,gsradius:Math.min(10000,r),gslimit:"250"})).then(j=>deWiki(l,j));
- let osm=[],wik=[];const mezcla=()=>{pois=junta(osm,wik);pinta();delFirma="";delante()};
- const po=pide("https://overpass.private.coffee/api/interpreter",{method:"POST",body:new URLSearchParams({data:consulta(c,r)})},40000).then(j=>{osm=deOSM(j);mezcla()});
- const pw=Promise.allSettled([gs("es"),...(enGalicia(c)?[gs("gl")]:[])]).then(l=>{wik=l.flatMap(x=>x.status==="fulfilled"?x.value:[]);mezcla();if(l.every(x=>x.status==="rejected"))throw Error("wiki")});
+ let osm=[],wik=[];const mezcla=()=>{pois=junta(structuredClone(osm),structuredClone(wik));pinta();delFirma="";delante()};
+ const vz=zonaGuardada(c,r,true);if(vz){osm=structuredClone(vz.osm);mezcla()}
+ const po=lugares(c,r).then(o=>{osm=structuredClone(o);mezcla()});
+ const pw=Promise.allSettled([gs("es"),...(enGalicia(c)?[gs("gl")]:[]),deWikidata(c,r)]).then(l=>{wik=l.flatMap(x=>x.status==="fulfilled"?x.value:[]);mezcla();if(l.every(x=>x.status==="rejected"))throw Error("wiki")});
  const res=await Promise.allSettled([po,pw]);cargando=false;$("zona").disabled=false;$("zona").textContent="Buscar en esta zona";delFirma="";
  const f=res.filter(x=>x.status==="rejected").length;
  if(f===2){ultC=null;const a=await lee("ultimos");if(a&&a.pois.length&&dist(a.c,c)<a.c.r*2){pois=a.pois;aviso("Sin conexión. Te enseño lo último que había buscado por aquí.")}else aviso("No se pudo buscar. Revisa la conexión y pulsa «Buscar en esta zona».",6000)}
- else{if(res[0].status==="rejected")aviso("El servidor de lugares no responde. De momento solo salen los de Wikipedia; prueba en un rato.",6500);else if(!pois.length)aviso("No encontré nada por aquí. Prueba con más distancia en «Ver».");pon("ultimos",{c:ultC,pois})}
+ else{if(res[0].status==="rejected"){if(!vz)aviso(`Faltan sitios: los servidores están ocupados. Los pido solo en ${faltan()} min. Mientras, tienes los de Wikipedia.`,6000)}else if(!pois.length)aviso("No encontré nada por aquí. Prueba con más distancia en «Ver».");pon("ultimos",{c:ultC,pois})}
  pinta();delante();if(panel==="cerca")cerca();if(pend){const p=pend;pend=null;cargar(...p)}}
 function miraZona(){if(cargando)return;const c=centro();$("zona").hidden=proa||V.z<11||(!!ultC&&dist(ultC,c)<ultC.r*.6)}
 $("zona").onclick=()=>cargar(centro());
@@ -486,6 +519,7 @@ document.addEventListener("input",e=>{const t=e.target;if((t.tagName==="TEXTAREA
 (async()=>{await abrirDB();const g=await lee("datos");if(g)D={...D,...g};D.aj={...AJ0,...D.aj,capas:{...AJ0.capas,...(D.aj.capas||{})}};if(!MAPAS[D.aj.mapa])D.aj.mapa="osm";if(D.aj.vista)V={...V,...D.aj.vista};
  try{navigator.storage.persist()}catch(e){}
  $("credito").innerHTML=MAPAS[D.aj.mapa].a;ojo();medida();bucle();
+ zonas=await lee("zonas")||[];espera=await lee("espera2")||espera;
  const u=await lee("ultimos");if(u&&dist(u.c,centro())<u.c.r*2){pois=u.pois;ultC=u.c;pinta()}
  if(!g)hoja("Proa",`<p>Mira qué tienes cerca y qué tienes delante.</p><p>Pulsa <b>Empezar</b> y permite la ubicación. Después, con <b>Proa</b>, el mapa gira contigo y la línea roja señala hacia dónde miras.</p><p class="nota">Tu posición se usa para buscar sitios en Wikipedia y OpenStreetMap. Tus puntos se guardan solo en este aparato.</p><div class="bots"><button class="bot" id="emp">Empezar</button></div>`),$("emp").onclick=()=>{guarda();cierra();sigue=true;arrancaGPS()}})();
 </script>
