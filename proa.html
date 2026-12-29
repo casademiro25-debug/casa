@@ -29,6 +29,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .redondo svg,.barra svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .redondo.on{background:var(--mar);color:#fff}
 .redondo.off{background:var(--tinta);color:#fff}
+#nav{background:var(--tinta);color:#fff;border-radius:16px;box-shadow:0 2px 12px #10283a66;padding:12px 14px}
+#nav .paso{display:flex;gap:12px;align-items:center}
+#nav svg{width:44px;height:44px;flex:none;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#nav b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+#nav .ins{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+#nav .pie{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px}
+#nav .pie span{flex:1;font-variant-numeric:tabular-nums}
+#nav .pie button{background:#ffffff26;border-radius:10px;min-height:44px;padding:0 13px;font-weight:600}
+#nav .pie #nFin{background:var(--proa)}
+body.nav #busca,body.nav #zona,body.nav #rumbo{display:none}
+body.nav #aviso{top:calc(180px + var(--sat))}
 #credito{position:fixed;right:4px;bottom:calc(66px + var(--sab));font-size:11px;background:#fbfaf6d9;padding:1px 6px;border-radius:4px}
 #credito a{color:inherit}
 .barra{position:fixed;left:0;right:0;bottom:0;background:var(--papel);border-top:1px solid var(--linea);display:flex;padding-bottom:var(--sab);z-index:5}
@@ -60,7 +71,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .dato{display:grid;grid-template-columns:104px 1fr;gap:8px;font-size:15px;padding:5px 0;border-top:1px solid var(--linea)}
 .dato span:first-child{color:var(--gris)}.dato span:last-child{overflow-wrap:anywhere}
 #cuerpo a:not(.bot){color:var(--mar)}
-#delante{position:fixed;left:10px;right:70px;bottom:calc(74px + var(--sab));background:var(--papel);border-radius:16px;box-shadow:0 2px 14px #10283a4d;padding:8px 14px 4px;max-width:480px;border-top:4px solid var(--proa)}
+#delante{position:fixed;left:10px;right:70px;bottom:calc(92px + var(--sab));background:var(--papel);border-radius:16px;box-shadow:0 2px 14px #10283a4d;padding:8px 14px 4px;max-width:480px;border-top:4px solid var(--proa)}
 #delante .cab{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--gris)}
 #delante select{border:0;background:#e9ebe6;border-radius:8px;padding:6px 8px;font-size:16px}
 #delante .fila{min-height:44px;padding:5px 0}#delante .fila:last-child{border:0}
@@ -73,6 +84,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <canvas id="mapa" aria-label="Mapa"></canvas>
 <div id="arriba">
  <form id="busca"><input id="q" placeholder="Buscar ciudad o sitio" aria-label="Buscar ciudad o sitio" autocapitalize="sentences" autocomplete="off" enterkeyhint="search"><button>Buscar</button></form>
+ <div id="nav" hidden></div>
  <div id="rumbo" hidden></div>
  <button id="zona" hidden>Buscar en esta zona</button>
 </div>
@@ -208,7 +220,7 @@ function dibujaYo(){if(!yo)return;const q=aPant(yo),mpp=Math.cos(yo.lat*rad)*400
   cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(q.x+Math.cos(t)*Math.max(L,H),q.y+Math.sin(t)*Math.max(L,H));cx.lineWidth=5;cx.strokeStyle="#ffffffd0";cx.stroke();cx.lineWidth=2.5;cx.strokeStyle="#d23a1c";cx.stroke()}
  cx.save();cx.translate(q.x,q.y);if(rumbo!=null){cx.rotate((rumbo-V.r)*rad);cx.beginPath();cx.moveTo(0,-17);cx.lineTo(11,13);cx.lineTo(0,7);cx.lineTo(-11,13);cx.closePath()}else{cx.beginPath();cx.arc(0,0,9,0,7)}
  cx.fillStyle="#10283a";cx.fill();cx.lineWidth=2.5;cx.strokeStyle="#fff";cx.stroke();cx.restore()}
-function bucle(){if(sucio){sucio=false;cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#e6e4da";cx.fillRect(0,0,W,H);dibujaTeselas();puntos();dibujaYo();$("norte").hidden=proa||Math.abs(difA(V.r,0))<2;$("norte").firstElementChild.style.transform=`rotate(${-V.r}deg)`;miraZona()}requestAnimationFrame(bucle)}
+function bucle(){if(sucio){sucio=false;cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#e6e4da";cx.fillRect(0,0,W,H);dibujaTeselas();dibujaRuta();puntos();dibujaYo();$("norte").hidden=proa||Math.abs(difA(V.r,0))<2;$("norte").firstElementChild.style.transform=`rotate(${-V.r}deg)`;miraZona()}requestAnimationFrame(bucle)}
 function ve(p,z){V.x=aX(p.lon);V.y=aY(p.lat);if(z)V.z=z;pinta()}
 const topeZ=z=>Math.max(3,Math.min(20,z));
 
@@ -241,7 +253,7 @@ function arrancaGPS(){if(gps!=null)return;if(!navigator.geolocation||!isSecureCo
  aviso("Buscando tu posición…");
  gps=navigator.geolocation.watchPosition(g=>{const pr=!yo;yo={lat:g.coords.latitude,lon:g.coords.longitude,prec:g.coords.accuracy};if(pr)$("aviso").hidden=true;
   if(sigue||pr){if(pr){sigue=true;V.z=Math.max(V.z,16.5)}ve(yo)}
-  if(sigue&&(!ultC||dist(ultC,yo)>ultC.r*.5))cargar(yo);pinta();delante()},
+  if(sigue&&(!ultC||dist(ultC,yo)>ultC.r*.5))cargar(yo);navega();pinta();delante()},
  e=>{navigator.geolocation.clearWatch(gps);gps=null;sigue=false;aviso(e.code===1?"No tengo permiso para ver tu posición. Actívalo en Ajustes, Privacidad, Localización, Safari.":"No consigo tu posición. Prueba al aire libre.",7000)},{enableHighAccuracy:true,maximumAge:3000,timeout:30000})}
 function brujula(e){let h=null;
  if(typeof e.webkitCompassHeading==="number"){if(e.webkitCompassHeading<0)return;h=e.webkitCompassHeading}else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
@@ -272,6 +284,72 @@ function delante(){const c=$("delante");if(!proa||!$("hoja").hidden){c.hidden=tr
   (l.length?l.map((o,i)=>`<button class="fila" data-i="${i}"><span class="pt" style="background:${colorDe(o.p)}"></span><span class="t"><b>${esc(o.p.n)}</b></span><span class="d">${txtD(o.d)}</span></button>`).join(""):`<p>${!yo?"Buscando tu posición…":rumbo==null?"Mueve el móvil en forma de ocho.":cargando?"Buscando sitios cerca…":"Nada en esta dirección. Gira o aumenta la distancia."}</p>`);
  c.querySelectorAll(".fila").forEach(b=>b.onclick=()=>ficha(l[b.dataset.i].p));
  $("alc").onchange=e=>{D.aj.alcance=+e.target.value;e.target.blur();delFirma="";guarda();pinta();delante()}}
+
+/* ---------- Ir andando ---------- */
+let ruta=null,quiere=null,luz=null;
+async function pantalla(on){try{if(on){if(!luz&&navigator.wakeLock){luz=await navigator.wakeLock.request("screen");luz.addEventListener("release",()=>luz=null)}}else if(luz){await luz.release();luz=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(ruta&&!document.hidden)pantalla(true)});
+function linea(t){let i=0,a=0,o=0;const l=[];const n=()=>{let b,s=0,v=0;do{b=t.charCodeAt(i++)-63;v|=(b&31)<<s;s+=5}while(b>=32);return v&1?~(v>>1):v>>1};while(i<t.length){a+=n();o+=n();l.push({lat:a/1e6,lon:o/1e6})}return l}
+function irAndando(p){cierra();ponProa(true);pantalla(true);if(!yo){quiere=p;arrancaGPS();return}trazar(p)}
+let trazando=false;
+async function trazar(p,otra){if(trazando)return;quiere=null;if(dist(yo,p)>40000){aviso("Está a "+txtD(dist(yo,p))+": demasiado lejos para ir andando. Prueba «En coche con Sygic».",7000);return}
+ trazando=true;if(!otra)aviso("Buscando el camino…",15000);
+ try{const j=await pide("https://valhalla1.openstreetmap.de/route?"+new URLSearchParams({json:JSON.stringify({locations:[{lat:yo.lat,lon:yo.lon},{lat:p.lat,lon:p.lon}],costing:"pedestrian",language:"es-ES",units:"kilometers"})}),{},20000);
+  const g=j.trip.legs[0],l=linea(g.shape),ac=[0];for(let i=1;i<l.length;i++)ac.push(ac[i-1]+dist(l[i-1],l[i]));
+  ruta={p,l,ac,m:g.maneuvers,tot:ac[ac.length-1],seg:g.summary.time,s:0,fuera:0,t:Date.now()};
+  document.body.classList.add("nav");$("nav").hidden=false;$("aviso").hidden=true;$("credito").innerHTML=MAPAS[D.aj.mapa].a+" · Ruta: Valhalla/FOSSGIS";
+  if(proa){sigue=true;ve(yo,Math.max(V.z,17))}
+  navega();delFirma="";delante();pinta()
+ }catch(e){if(otra){if(ruta)ruta.t=Date.now()}else aviso(e.message==="400"?"No encuentro un camino a pie hasta ahí.":"No se pudo calcular el camino. Revisa la conexión o usa «Abrir en otra app».",7000)}
+ trazando=false}
+function enRuta(){const k=Math.cos(yo.lat*rad),X=q=>(q.lon-yo.lon)*k*111320,Y=q=>(q.lat-yo.lat)*111320;let m=null;
+ for(let i=0;i<ruta.l.length-1;i++){const x=X(ruta.l[i]),y=Y(ruta.l[i]),dx=X(ruta.l[i+1])-x,dy=Y(ruta.l[i+1])-y,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(x*dx+y*dy)/L)):0,d=Math.hypot(x+t*dx,y+t*dy),s=ruta.ac[i]+t*(ruta.ac[i+1]-ruta.ac[i]);
+  const c=d+(s<ruta.s-40?25:0)+(s>ruta.s+250?25:0);if(!m||c<m.c)m={c,d,s}}return m||{d:0,s:0}}
+const GIRO={9:45,10:90,11:135,12:180,13:180,14:-135,15:-90,16:-45,18:45,19:-45,20:45,21:-45,23:30,24:-30};
+function navega(){if(quiere&&yo&&!ruta){trazar(quiere);return}if(!ruta||!yo)return;
+ const e=enRuta();ruta.s=e.s;const queda=Math.max(0,ruta.tot-e.s),df=dist(yo,ruta.p);
+ if(df<15||(queda<12&&e.d<25)){const p=ruta.p;finRuta();ficha(p);aviso("Has llegado");return}
+ if(e.d>30+Math.min(yo.prec||0,30))ruta.fuera++;else ruta.fuera=0;
+ if(ruta.fuera>=3&&Date.now()-ruta.t>15000){ruta.t=Date.now();trazar(ruta.p,true);return}
+ let i=ruta.m.findIndex((m,n)=>n&&ruta.ac[m.begin_shape_index]>e.s+4);if(i<0)i=ruta.m.length-1;const m=ruta.m[i],d=Math.max(0,ruta.ac[m.begin_shape_index]-e.s);ruta.i=i;
+ const min=Math.max(1,Math.round(ruta.seg*queda/(ruta.tot||1)/60)),fin=m.type>=4&&m.type<=6,ico=fin?'<path d="M6 21V4h11l-2 4 2 4H6"/>':`<g transform="rotate(${GIRO[m.type]||0} 12 12)"><path d="M12 21V4M6 10l6-6 6 6"/></g>`;
+ $("nav").innerHTML=`<div class="paso"><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg><div><b>${ruta.fuera?"Fuera del camino":d<12?"Ahora":"En "+txtD(d)}</b><div class="ins">${esc(fin?"Llegas a "+ruta.p.n:m.instruction)}</div></div></div><div class="pie"><span>${txtD(queda)} · ${min<60?min+" min":Math.floor(min/60)+" h "+min%60+" min"}</span><button id="nPas">Pasos</button><button id="nFin">Terminar</button></div>`;
+ $("nFin").onclick=()=>finRuta();$("nPas").onclick=pasos}
+function pasos(){hoja("Pasos hasta "+ruta.p.n,ruta.m.map((m,i)=>`<div class="fila"${i<ruta.i-1?' style="opacity:.5"':""}><span class="t">${esc(m.instruction)}</span><span class="d">${m.length?txtD(m.length*1000):""}</span></div>`).join(""))}
+function finRuta(){ruta=quiere=null;pantalla(false);document.body.classList.remove("nav");$("nav").hidden=true;$("credito").innerHTML=MAPAS[D.aj.mapa].a;pinta()}
+function dibujaRuta(){if(!ruta)return;const q=ruta.l.map(aPant),f=aPant(ruta.p);cx.lineJoin=cx.lineCap="round";
+ cx.beginPath();q.forEach((o,i)=>i?cx.lineTo(o.x,o.y):cx.moveTo(o.x,o.y));cx.lineWidth=10;cx.strokeStyle="#fff";cx.stroke();cx.lineWidth=6;cx.strokeStyle="#1769c2";cx.stroke();
+ const u=q[q.length-1];cx.setLineDash([2,9]);cx.beginPath();cx.moveTo(u.x,u.y);cx.lineTo(f.x,f.y);cx.lineWidth=5;cx.stroke();cx.setLineDash([]);cx.lineCap="butt";
+ cx.beginPath();cx.arc(f.x,f.y,17,0,7);cx.lineWidth=4;cx.strokeStyle="#1769c2";cx.stroke()}
+
+/* ---------- Llevar los puntos a otras apps ---------- */
+const sygic=l=>"com.sygic.aura://"+["coordinate",...l.flatMap(p=>[p.lon.toFixed(6),p.lat.toFixed(6)]),"drive"].join("%7C");
+function rutaSygic(){if(!D.puntos.length){aviso("Todavía no tienes puntos guardados.");return}
+ const usa=new Set();let carp=D.aj.carp&&D.puntos.some(p=>p.carp===D.aj.carp)?D.aj.carp:D.puntos[0].carp;
+ const orden=l=>{const o=[],q=[...l];let c=desde();while(q.length){q.sort((a,b)=>dist(c,a)-dist(c,b));c=q.shift();o.push(c)}return o};
+ const pon=()=>{const l=orden(D.puntos.filter(p=>p.carp===carp)),e=l.filter(p=>usa.has(p.id));
+  $("sL").innerHTML=l.map(p=>{const k=e.indexOf(p);return`<label class="fila"><span class="t"><b>${k<0?"":k+1+". "}${esc(p.n)}</b></span><input type="checkbox" class="sw" data-s="${p.id}" aria-label="Ir a ${esc(p.n)}"${k<0?"":" checked"}></label>`}).join("");
+  $("sL").querySelectorAll("[data-s]").forEach(b=>b.onchange=()=>{b.checked?usa.add(b.dataset.s):usa.delete(b.dataset.s);pon()});
+  const a=$("sA"),v=e.length>0&&e.length<=10;a.style.opacity=v?1:.45;v?a.href=sygic(e):a.removeAttribute("href");a.textContent=e.length>1?`Abrir ruta de ${e.length} paradas en Sygic`:"Abrir en Sygic";$("sN").textContent=e.length>10?"Marca 10 como mucho. Para más, usa «Exportar puntos» y el archivo GPX.":e.length?"Van ordenados del más cercano al siguiente.":"Marca al menos un punto."};
+ hoja("En coche con Sygic",`<label class="campo">Carpeta<select id="sC">${D.carpetas.filter(c=>D.puntos.some(p=>p.carp===c.id)).map(c=>`<option value="${c.id}"${c.id===carp?" selected":""}>${esc(c.n)}</option>`)}</select></label><div class="bots"><a class="bot" id="sA">Abrir en Sygic</a></div><p class="nota" id="sN"></p><div id="sL"></div>`);
+ const todos=()=>{usa.clear();D.puntos.filter(p=>p.carp===carp&&p.ver!==false).slice(0,10).forEach(p=>usa.add(p.id));pon()};
+ $("sC").onchange=e=>{carp=e.target.value;todos()};todos()}
+function otras(p){const c=p.lat.toFixed(6)+","+p.lon.toFixed(6),n=encodeURIComponent(p.n);const l=[["Sygic","Ruta en coche",sygic([p])],["Apple Maps","Ruta andando",`https://maps.apple.com/?daddr=${c}&dirflg=w`],["Organic Maps","Abre el punto; allí pulsa la ruta a pie",`om://map?v=1&ll=${c}&n=${n}`]];
+ if(/Android/.test(navigator.userAgent))l.splice(1,1,["Elegir app del móvil","Abre el punto en la que prefieras",`geo:${c}?q=${c}(${n})`]);
+ hoja("Abrir en otra app",`<p class="nota">${esc(p.n)}. La app tiene que estar instalada; si no, no pasará nada.</p>`+l.map(x=>`<a class="fila" style="text-decoration:none;color:inherit" href="${esc(x[2])}"${x[2].startsWith("http")?' target="_blank" rel="noopener"':""}><span class="t"><b>${x[0]}</b><small>${x[1]}</small></span></a>`).join("")+`<div class="bots"><button class="bot s" id="oC">Copiar coordenadas</button><button class="bot s" id="oG">Enviar como archivo GPX</button></div>`);
+ $("oC").onclick=async()=>{try{await navigator.clipboard.writeText(c);aviso("Copiado: "+c,2500)}catch(e){aviso(c,9000)}};$("oG").onclick=()=>entrega(archivo([p],p.n,"gpx"))}
+const xml=t=>esc(String(t??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,""));
+function archivo(l,nom,f){const cn=p=>(D.carpetas.find(c=>c.id===p.carp)||{}).n||"";let t;
+ if(f==="gpx")t=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Proa" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xml(nom)}</name></metadata>\n`+l.map(p=>`<wpt lat="${p.lat}" lon="${p.lon}"><name>${xml(p.n)}</name>${p.nota?`<desc>${xml(p.nota)}</desc>`:""}${cn(p)?`<type>${xml(cn(p))}</type>`:""}</wpt>`).join("\n")+"\n</gpx>";
+ else{const g=new Map();for(const p of l){const k=cn(p)||nom;g.has(k)?g.get(k).push(p):g.set(k,[p])}
+  t=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(nom)}</name>\n`+[...g].map(([k,v])=>`<Folder><name>${xml(k)}</name>\n`+v.map(p=>`<Placemark><name>${xml(p.n)}</name>${p.nota?`<description>${xml(p.nota)}</description>`:""}<Point><coordinates>${p.lon},${p.lat}</coordinates></Point></Placemark>`).join("\n")+"\n</Folder>").join("\n")+"\n</Document></kml>"}
+ return new File([t],(norma(nom).replace(/ /g,"-")||"puntos")+"."+f,{type:f==="gpx"?"application/gpx+xml":"application/vnd.google-earth.kml+xml"})}
+async function entrega(f){if(navigator.canShare&&navigator.canShare({files:[f]})&&/iP|Android|Mac/.test(navigator.userAgent)){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function exporta(){if(!D.puntos.length){aviso("Todavía no tienes puntos guardados.");return}
+ hoja("Exportar puntos",`<label class="campo">Qué puntos<select id="eQ"><option value="">Todos (${D.puntos.length})</option>${D.carpetas.map(c=>[c,D.puntos.filter(p=>p.carp===c.id).length]).filter(x=>x[1]).map(([c,n])=>`<option value="${c.id}">${esc(c.n)} (${n})</option>`)}</select></label>
+ <p>Elige el archivo y, en el menú que sale, la app donde quieres los puntos.</p><div class="bots"><button class="bot" data-f="gpx">Archivo GPX</button><button class="bot s" data-f="kml">Archivo KML</button></div><p class="nota">GPX lo leen Sygic y casi todos los navegadores. KML mantiene las carpetas; pruébalo si el otro no te entra. Apple Maps no admite archivos: ahí se abre cada punto con «Abrir en otra app». Las fotos no se exportan.</p>`);
+ $("cuerpo").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{const c=$("eQ").value;entrega(archivo(D.puntos.filter(p=>!c||p.carp===c),c?D.carpetas.find(x=>x.id===c).n:"Mis puntos",b.dataset.f))})}
 
 /* ---------- Qué hay cerca ---------- */
 let ultC=null,cargando=false,pend=null;
@@ -415,8 +493,9 @@ async function ficha(p){calla();sel=p;pinta();const o=desde(),guardado=p.mio?p:D
  hoja(p.n,`<p class="nota">${esc(p.mio?"En la carpeta "+(carp?carp.n:""):p.tipo)} · a ${txtD(dist(o,p))} al ${card(rumboA(o,p))}${o===yo?"":" del centro del mapa"}</p>
  <div id="fotoMia"></div>${p.mio&&p.nota?`<p>${esc(p.nota).replace(/\n/g,"<br>")}</p>`:""}
  <div id="exp">${p.wp||p.wd?'<p class="nota">Buscando la explicación…</p>':""}</div>
- <div class="bots"><button class="bot" id="guardaP">${guardado?"Editar punto":"Guardar"}</button><a class="bot s" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${p.lat},${p.lon}&dirflg=w">Cómo llegar</a><button class="bot s" id="oir" hidden>Escuchar</button></div>
+ <div class="bots"><button class="bot" id="irA">Ir andando</button><button class="bot s" id="guardaP">${guardado?"Editar punto":"Guardar"}</button><a class="bot" style="background:var(--mar)" href="${sygic([p])}">En coche con Sygic</a><button class="bot s" id="otra">Abrir en otra app</button><button class="bot s" id="oir" hidden>Escuchar</button></div>
  ${datos(p)}<p class="nota">${p.sin||p.mio&&!p.ref?"":`<a target="_blank" rel="noopener" href="https://duckduckgo.com/?q=${encodeURIComponent(p.n+(enGalicia(p)?" patrimoniogalego.net":""))}">Buscar más en internet</a>`}</p>`);
+ $("irA").onclick=()=>irAndando(p);$("otra").onclick=()=>otras(p);
  $("guardaP").onclick=()=>edita(guardado||{lat:p.lat,lon:p.lon,n:p.n,ref:p.id,tipo:p.tipo,t:p.t,wp:p.wp,wd:p.wd,ext:p.ext});
  if(p.mio&&p.foto)lee("foto-"+p.id).then(f=>{if(f&&sel===p)$("fotoMia").innerHTML=`<img class="foto" alt="Tu foto" src="${esc(f)}">`});
  if(!(p.wp||p.wd))return;
@@ -443,7 +522,7 @@ function edita(p){calla();const nuevo=!p.id||!D.puntos.includes(p);fotoN=undefin
   p.mio=true;p.n=n;p.carp=c;p.nota=$("pT").value.trim();D.aj.carp=c;if(fotoN){if(await pon("foto-"+p.id,fotoN))p.foto=true}
   await guarda();ficha(p);aviso("Guardado",1800)}}
 $("fFoto").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);fotoN=c.toDataURL("image/jpeg",.8);URL.revokeObjectURL(u);if($("vF"))$("vF").innerHTML=`<img class="foto" alt="Foto elegida" src="${fotoN}">`};i.onerror=()=>aviso("No pude leer esa foto.");i.src=u};
-function mis(){const o=desde();hoja("Mis puntos",`<div class="bots"><button class="bot" id="aqui">Marcar donde estoy</button></div><p class="nota">Para marcar otro sitio, deja el dedo apretado en el mapa. El interruptor oculta o muestra cada carpeta y cada punto.</p>`+
+function mis(){const o=desde();hoja("Mis puntos",`<div class="bots"><button class="bot" id="aqui">Marcar donde estoy</button><button class="bot s" id="sy">Ruta con Sygic</button><button class="bot s" id="expo">Exportar puntos</button></div><p class="nota">Para marcar otro sitio, deja el dedo apretado en el mapa. El interruptor oculta o muestra cada carpeta y cada punto.</p>`+
  D.carpetas.map(c=>{const l=D.puntos.filter(p=>p.carp===c.id);return`<div class="fila"><button class="t" data-ren="${c.id}"><b style="font-size:18px">${esc(c.n)}</b><small>${l.length===1?"1 punto":l.length+" puntos"}</small></button><input type="checkbox" class="sw" data-c="${c.id}" aria-label="Mostrar carpeta ${esc(c.n)}"${c.ver?" checked":""}></div>`+
   l.map(p=>`<div class="fila" style="padding-left:14px"><button class="t" data-p="${p.id}"><b>${esc(p.n)}</b><small>a ${txtD(dist(o,p))}</small></button><input type="checkbox" class="sw" data-v="${p.id}" aria-label="Mostrar ${esc(p.n)}"${p.ver!==false?" checked":""}></div>`).join("")}).join("")+
  `<h3>Copia de seguridad</h3><p class="nota">Tus puntos se guardan solo en este aparato. Haz una copia de vez en cuando; también sirve para pasarlos al iPad.</p><div class="bots"><button class="bot s" id="cop">Guardar copia</button><button class="bot s" id="rec">Recuperar copia</button></div>`,"mis");
@@ -452,13 +531,12 @@ function mis(){const o=desde();hoja("Mis puntos",`<div class="bots"><button clas
  q("[data-v]").forEach(b=>b.onchange=()=>{D.puntos.find(p=>p.id===b.dataset.v).ver=b.checked;guarda();pinta()});
  q("[data-p]").forEach(b=>b.onclick=()=>{const p=D.puntos.find(p=>p.id===b.dataset.p);p.mio=true;if(proa)ponProa(false);sigue=false;ve(p,Math.max(V.z,16));ficha(p)});
  q("[data-ren]").forEach(b=>b.onclick=()=>carpeta(D.carpetas.find(c=>c.id===b.dataset.ren)));
- $("aqui").onclick=()=>{if(yo)nuevoPunto(yo);else{arrancaGPS()}};$("cop").onclick=copia;$("rec").onclick=()=>$("fCopia").click()}
+ $("aqui").onclick=()=>{if(yo)nuevoPunto(yo);else{arrancaGPS()}};$("cop").onclick=copia;$("expo").onclick=exporta;$("sy").onclick=rutaSygic;$("rec").onclick=()=>$("fCopia").click()}
 function carpeta(c){const n=D.puntos.filter(p=>p.carp===c.id).length;hoja("Carpeta",`<form id="fc"><label class="campo">Nombre<input id="cN" autocapitalize="sentences" value="${esc(c.n)}"></label><div class="bots"><button class="bot">Guardar</button>${!n&&D.carpetas.length>1?'<button type="button" class="bot r" id="cB">Borrar carpeta</button>':""}</div>${n?'<p class="nota">Para borrarla, primero mueve o borra sus puntos.</p>':""}</form>`);
  $("fc").onsubmit=async e=>{e.preventDefault();if($("cN").value.trim())c.n=$("cN").value.trim();await guarda();mis()};if($("cB"))$("cB").onclick=async()=>{D.carpetas=D.carpetas.filter(x=>x!==c);await guarda();mis()}}
 async function copia(){const fotos={};for(const p of D.puntos)if(p.foto)fotos[p.id]=await lee("foto-"+p.id);
  const f=new File([JSON.stringify({app:"proa",v:1,carpetas:D.carpetas,puntos:D.puntos,fotos})],"proa-copia-"+new Date().toISOString().slice(0,10)+".json",{type:"application/json"});
- if(navigator.canShare&&navigator.canShare({files:[f]})&&/iP|Android|Mac/.test(navigator.userAgent)){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
- const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+ entrega(f)}
 $("fCopia").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=="proa"||!Array.isArray(j.puntos)||!Array.isArray(j.carpetas))throw 0;let n=0;
   for(const c of j.carpetas)if(!D.carpetas.some(x=>x.id===c.id))D.carpetas.push({id:String(c.id).replace(/[^\w]/g,""),n:String(c.n),ver:c.ver!==false});
   for(const p of j.puntos)if(isFinite(p.lat)&&isFinite(p.lon)&&!D.puntos.some(x=>x.id===p.id)){p.id=String(p.id).replace(/[^\w]/g,"");p.lat=+p.lat;p.lon=+p.lon;D.puntos.push(p);n++;const ft=(j.fotos||{})[p.id];if(ft)await pon("foto-"+p.id,ft)}
@@ -507,7 +585,7 @@ $("bProa").onclick=()=>ponProa(!proa);
 $("bCerca").onclick=()=>panel==="cerca"?cierra():cerca();
 $("bMis").onclick=()=>panel==="mis"?cierra():mis();
 $("bVer").onclick=()=>panel==="ver"?cierra():ver();
-$("yo").onclick=()=>{sigue=true;arrancaGPS();if(yo){ve(yo,Math.max(V.z,16));if(!ultC||dist(ultC,yo)>ultC.r*.5)cargar(yo)}};
+$("yo").onclick=()=>{if(ruta){ponProa(true);sigue=true;if(yo)ve(yo);return}sigue=true;arrancaGPS();if(yo){ve(yo,Math.max(V.z,16));if(!ultC||dist(ultC,yo)>ultC.r*.5)cargar(yo)}};
 $("norte").onclick=()=>{V.r=0;pinta()};
 $("busca").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim();if(!q)return;$("q").blur();aviso("Buscando…");
  try{const l=await pide("https://nominatim.openstreetmap.org/search?"+new URLSearchParams({q,format:"jsonv2",limit:"6","accept-language":"es"}),{},12000);$("aviso").hidden=true;if(!l.length){aviso("No encontré «"+q+"».");return}
