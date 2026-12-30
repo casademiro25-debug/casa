@@ -56,6 +56,13 @@ h1{font-size:32px}
 #xf::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--a),#2a3040 45% 55%,var(--b))}
 #xf::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:56px;margin-top:-21px;border-radius:9px;background:linear-gradient(90deg,transparent 46%,#222 46% 54%,transparent 54%),linear-gradient(#f3f5f8,#a9b0ba);box-shadow:0 4px 8px #000a}
 body:not(.live) .deck .kns,body:not(.live) .deck button,body:not(.live) .xf{opacity:.35;pointer-events:none}
+/* avanzar dentro de la canción */
+.sk{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums;color:var(--dim)}
+.sk output:last-child{text-align:right}
+.sk input{-webkit-appearance:none;appearance:none;height:44px;background:none;touch-action:none}
+.sk input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c) calc(var(--v,0)*100%),#3a424f 0)}
+.sk input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#f0f3f8;box-shadow:0 2px 6px #000a}
+.sk input:disabled{opacity:.35}
 /* listas guardadas */
 #pls{padding-top:12px;border-top:1px solid var(--line)}
 .pl{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line);max-width:100%}
@@ -121,7 +128,7 @@ li span{flex:1;overflow-wrap:anywhere}li button{padding:8px 11px;font-size:15px}
 @media(max-width:900px){.desk .dial{width:42px;height:42px}.kn{font-size:13px}.deck{gap:6px 10px}}
 @media(max-width:700px){.desk,.two{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="w"><h1>Mesa de mezclas <small class="dim" style="font:15px -apple-system,sans-serif">Versión 10</small></h1><div class="row" id="tabs"><button data-t="mix" aria-pressed="true">Mezclas</button><button data-t="radio" aria-pressed="false">Radio</button></div><span id="mode">Sin sesión</span></header>
+<header class="w"><h1>Mesa de mezclas <small class="dim" style="font:15px -apple-system,sans-serif">Versión 11</small></h1><div class="row" id="tabs"><button data-t="mix" aria-pressed="true">Mezclas</button><button data-t="radio" aria-pressed="false">Radio</button></div><span id="mode">Sin sesión</span></header>
 <main class="w" id="radio" style="padding-top:0" hidden>
 <section class="ses">
   <div class="big" id="rn" style="font-size:28px;overflow-wrap:anywhere">Elige una emisora</div>
@@ -229,7 +236,7 @@ function eqDraw(){const c=$('eq'),W=c.clientWidth,H=c.clientHeight,q=Math.min(2,
   for(const t of['pointerup','pointercancel'])c.addEventListener(t,()=>{on=false})}
 /* Mesa en directo */
 const D=[0,1].map(i=>{const el=new Audio();el.preload='auto';el.setAttribute('playsinline','');return{i,el,j:-1,m:{lo:0,mi:0,hi:0,f:0,v:100}}});
-$('desk').innerHTML=D.map(d=>`<div class="deck" id="dk${d.i}" data-dk="${d.i}" style="--c:${COL[d.i]}"><div class="big dt" id="dt${d.i}">Plato ${'AB'[d.i]}</div><div class="disc" id="ds${d.i}"><div>${'AB'[d.i]}</div></div><div class="kns">${KN.map(k=>dial(k[0]+d.i,k[1],0)).join('')}</div><button id="pp${d.i}">Reproducir</button></div>`).join('')+
+$('desk').innerHTML=D.map(d=>`<div class="deck" id="dk${d.i}" data-dk="${d.i}" style="--c:${COL[d.i]}"><div class="big dt" id="dt${d.i}">Plato ${'AB'[d.i]}</div><div class="disc" id="ds${d.i}"><div>${'AB'[d.i]}</div></div><div class="kns">${KN.map(k=>dial(k[0]+d.i,k[1],0)).join('')}</div><div class="sk"><output id="sa${d.i}">0:00</output><input type="range" id="sk${d.i}" min="0" max="1000" step="1" value="0" disabled aria-label="Avanzar la canción del plato ${'AB'[d.i]}"><output id="sb${d.i}">0:00</output></div><button id="pp${d.i}">Reproducir</button></div>`).join('')+
  `<div class="lists">${[[0,'Plato A',COL[0]],[2,'Canciones','#c9d1de'],[1,'Plato B',COL[1]]].map(([z,n,c])=>`<div class="box" id="bx${z}" data-z="${z}" style="--c:${c}"><div class="in"><div class="hd" data-o="${z}"><b class="big">${n}</b><span id="ln${z}"></span><i id="ar${z}">▾</i></div>${z===2?'<input id="lq" type="search" autocapitalize="sentences" autocomplete="off" placeholder="Buscar canción" aria-label="Buscar canción">':''}<ul id="ll${z}"></ul><div class="ft">${z===2?'<label class="btn" for="file">Añadir canciones</label><button id="deal">Repartir entre A y B</button><button id="wipe">Vaciar lista</button>':`<button data-clr="${z}">Vaciar la lista</button>`}</div></div></div>`).join('')}</div><input class="vh" id="file" type="file" accept="audio/*,.mp3,.m4a,.wav" multiple><div class="xf"><b class="big" style="color:var(--a)">A</b><input type="range" id="xf" min="0" max="1" step="0.01" value="0" aria-label="Cruce entre A y B"><b class="big" style="color:var(--b)">B</b></div>`;
 let ctx=null,master=null,x=0,gl=null,cur=0,lastSync=0,lock=null;
 function graph(){
@@ -389,13 +396,16 @@ function tick(){
   if(live&&eqSeen&&fr%4===2&&!$('mix-v').hidden)eqDraw();
 }
 let drag=false,fr=0,moved=-999,eqSeen=true;const mv=()=>{moved=performance.now()};
-addEventListener('scroll',mv,{passive:true,capture:true});addEventListener('touchmove',mv,{passive:true});
+addEventListener('scroll',mv,{passive:true,capture:true});addEventListener('touchmove',e=>{if(!e.target.closest('input'))mv()},{passive:true});
 const eio=window.IntersectionObserver?new IntersectionObserver(e=>{eqSeen=e[e.length-1].isIntersecting}):null;if(eio)eio.observe($('eq'));
 const ero=new ResizeObserver(eqDraw);ero.observe($('eq'));
 $('xf').addEventListener('input',e=>{drag=true;gl=null;setX(+e.target.value);for(const d of D)if((d.i?x:1-x)>.03&&d.el.paused&&d.j>=0)d.el.play().catch(()=>{})});
 $('xf').addEventListener('change',()=>{drag=false;if(x<.03||x>.97){setX(Math.round(x));settle()}else cur=Math.round(x)});
 for(const d of D){
   for(const[k,,a,b]of KN)dialOn(k+d.i,a,b,k==='v'?100:0,()=>d.m[k],v=>{d.m[k]=v;knobs(d);apply(d)});knobs(d);
+  {const e=$('sk'+d.i),end=()=>{if(d.sk){d.sk=false;clearTimeout(d.sh);seekIn(d,e.value/1000)}};
+    e.addEventListener('input',()=>{d.sk=true;const j=live?d.j:nowJ(),it=S&&S.items[j],v=e.value/1000;e.style.setProperty('--v',v);if(it){$('sa'+d.i).textContent=fmt(v*it.len);$('sb'+d.i).textContent='-'+fmt(it.len*(1-v))}});
+    e.addEventListener('change',end);for(const t of['touchend','pointerup','touchcancel'])e.addEventListener(t,()=>{d.sh=setTimeout(end,80)})}
   $('pp'+d.i).onclick=()=>{if(d.j<0)return toast('Este plato está vacío');d.el.paused?d.el.play().catch(()=>{}):d.el.pause();setTimeout(ui,60)};
   d.el.onplay=()=>{if(!live&&!taking)d.el.pause();paint()};d.el.onpause=()=>{paint()};
   d.el.onended=()=>{if(live&&d.i===cur&&!gl){if(nextJ(d.j)>=0)go(.3);else if(S.loop&&d.j>=0){d.el.currentTime=S.items[d.j].in;d.el.play().catch(()=>{})}else{leave();ses.pause();cursor=0;toast('Se han acabado las canciones de los platos.');ui()}}};
@@ -416,8 +426,15 @@ const nx=()=>{if(rad.on||rad.held)return radStep(1);if(live)return mixNow();cons
 $('next').onclick=()=>{rad.held=false;radStop();nx()};$('prev').onclick=()=>{rad.held=false;radStop();pv()};
 try{const m=navigator.mediaSession;m.setActionHandler('play',()=>{if(rad.st&&rad.held)radPlay(rad.st);else if(!live)ses.play()});m.setActionHandler('pause',()=>{if(rad.on){radStop();rad.held=true}else if(live)D.forEach(d=>d.el.pause());else ses.pause()});m.setActionHandler('nexttrack',nx);m.setActionHandler('previoustrack',pv)}catch(e){}
 $('line').onclick=e=>{const b=e.target.closest('button');if(b)jump(+b.dataset.j)};
+function skUI(d,j,p,ok){const e=$('sk'+d.i),it=S&&S.items[j];if(e.disabled!==!(ok&&it))e.disabled=!(ok&&it);if(d.sk)return;
+  const L=it?it.len:0,a=fmt(p*L),b=it?'-'+fmt(L-p*L):'0:00';if($('sa'+d.i).textContent!==a){$('sa'+d.i).textContent=a;$('sb'+d.i).textContent=b;e.value=Math.round(p*1000);e.style.setProperty('--v',p.toFixed(4))}else if($('sb'+d.i).textContent!==b)$('sb'+d.i).textContent=b}
+function seekIn(d,v){ // v: de 0 a 1 dentro de la canción
+  if(!S||taking)return;const j=live?d.j:nowJ(),it=S.items[j];if(!it)return;const x=clamp(v*it.len,0,Math.max(0,it.len-1.5));
+  if(live){d.el.currentTime=it.in+x;if(d.i===cur)lastSync=0;return}
+  cursor=it.start+x;if(ses.paused)return;
+  if(!setting&&fits(cursor))ses.currentTime+=cursor-sesT();else setSes(cursor,true)}
 function paint(){
-  if(!S||!S.items.length){for(const d of D){const n='Plato '+'AB'[d.i]+' vacío';if($('dt'+d.i).textContent!==n)$('dt'+d.i).textContent=n;$('ds'+d.i).style.setProperty('--p',0)}return}const t=live||ses.paused||setting?cursor:sesT(),h=$('head');if(h)h.style.left=clamp(t/S.dur*100,0,100)+'%';
+  if(!S||!S.items.length){for(const d of D){const n='Plato '+'AB'[d.i]+' vacío';if($('dt'+d.i).textContent!==n)$('dt'+d.i).textContent=n;$('ds'+d.i).style.setProperty('--p',0);d.pp=0;skUI(d,-1,0,false)}return}const t=live||ses.paused||setting?cursor:sesT(),h=$('head');if(h)h.style.left=clamp(t/S.dur*100,0,100)+'%';
   const c=live&&D[cur].j>=0?D[cur].j:at(t);
   $('time').textContent=fmt(t)+' / '+fmt(S.dur);const w=S.items[c].title;if($('now').textContent!==w)$('now').textContent=w;
   const nxt=S.items[c],cr=c>0&&t<nxt.start+nxt.fade;
@@ -425,6 +442,7 @@ function paint(){
     if(live){const it=S.items[j];p=it?clamp((d.el.currentTime-it.in)/it.len,0,1):0}
     else{j=deckOf(c)===d.i?c:cr?c-1:S.items[c+1]&&S.items[c+1].q===d.i?c+1:-1;const it=S.items[j];on=!!it&&!ses.paused&&!ses.muted&&j<=c;p=it&&j<=c?clamp((t-it.start)/it.len,0,1):0}
     const n=S.items[j]?S.items[j].title:'Plato '+'AB'[d.i]+' vacío',y=on?'Pausa':'Reproducir';
+    skUI(d,j,p,live?j>=0:j===c);
     if(Math.abs((d.pp===undefined?-1:d.pp)-p)>.003||(!p&&d.pp)){d.pp=p;$('ds'+d.i).style.setProperty('--p',p.toFixed(3))}if(d.on!==on){d.on=on;$('dk'+d.i).classList.toggle('on',on)}
     if($('dt'+d.i).textContent!==n)$('dt'+d.i).textContent=n;if($('pp'+d.i).textContent!==y)$('pp'+d.i).textContent=y}
 }
