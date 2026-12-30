@@ -44,9 +44,14 @@ body.nav #aviso{top:calc(180px + var(--sat))}
 #mVid,#mCan{position:absolute;inset:0;width:100%;height:100%}#mVid{object-fit:cover}#mCan{touch-action:none}
 #mSup{position:absolute;top:calc(10px + var(--sat));left:10px;right:10px;display:flex;gap:8px;align-items:center;color:#fff}
 #mSup>*{background:#10283ae6;border:0;border-radius:12px;min-height:44px;padding:0 12px;font-size:16px;font-weight:600;color:#fff}
+#mFil{position:absolute;top:calc(62px + var(--sat));left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px}
+#mFil button{min-height:38px;padding:0 12px;border-radius:19px;font-size:15px;font-weight:600;background:#10283a99;color:#ffffffb0;border:1.5px solid #ffffff50;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#mFil button[aria-pressed=true]{background:#fff;color:var(--tinta);border-color:#fff}
+#mZum{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:#fff;text-shadow:0 1px 3px #000}#mZum div{flex:1;text-align:center;min-width:0}#mZt{display:block}#mZum button{flex:none;width:46px;height:46px;border-radius:50%;background:#10283ae6;color:#fff;font-size:26px;line-height:1}#mZum button:disabled{opacity:.45}
+.mPt{width:20px;height:20px;border-radius:50%;border:2px solid var(--tinta);flex:none}
+#mVid{transform-origin:center}
 #mSup b{display:flex;align-items:center;font-variant-numeric:tabular-nums;white-space:nowrap}#mSup select{flex:1;min-width:0}#mFin{background:var(--proa)!important}
 #mInf{position:absolute;left:10px;right:10px;bottom:calc(12px + var(--sab));max-width:560px;margin:auto}
-#mAyu{color:#fff;font-size:14px;text-align:center;text-shadow:0 1px 3px #000;margin-bottom:6px}
+#mAyu{font-size:14px;line-height:1.3}
 #mCen{background:var(--papel);border-radius:16px;padding:4px 14px;border-top:4px solid var(--proa)}#mCen .fila{min-height:44px;padding:4px 0}#mCen .fila:last-child{border:0}#mCen p{margin:10px 0}
 #grab{background:var(--tinta);color:#fff;border-radius:14px;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 2px 10px #10283a40;font-size:15px}
 #grab i{width:12px;height:12px;border-radius:50%;background:#ff5a3c}#grab.pau i{background:#aab2b2}#grab span{flex:1 0 calc(100% - 30px);font-weight:600;font-variant-numeric:tabular-nums}
@@ -122,7 +127,8 @@ body.nav #aviso{top:calc(180px + var(--sat))}
 </nav>
 <div id="mira" hidden><video id="mVid" playsinline muted autoplay hidden></video><canvas id="mCan" aria-label="Vista del horizonte con nombres"></canvas>
  <div id="mSup"><b id="mRum"></b><select id="mMax" aria-label="Hasta qué distancia"><option value="30000">30 km</option><option value="15000">15 km</option><option value="5000">5 km</option></select><button id="mCam">Cámara</button><button id="mFin">Salir</button></div>
- <div id="mInf"><div id="mAyu"></div><div id="mCen"></div></div></div>
+ <div id="mFil" role="group" aria-label="Qué nombres se ven"></div>
+ <div id="mInf"><div id="mZum"><button id="mMe" aria-label="Alejar">−</button><div><b id="mZt"></b><span id="mAyu"></span></div><button id="mMa" aria-label="Acercar">+</button></div><div id="mCen"></div></div></div>
 <div id="negra" hidden><div><p id="nE"></p><p id="nT"></p><p>Deja el dedo apretado para volver</p></div></div>
 <audio id="audio" preload="none" playsinline></audio>
 <div id="aviso" role="status" hidden></div>
@@ -133,7 +139,7 @@ body.nav #aviso{top:calc(180px + var(--sat))}
 
 <script>
 "use strict";
-const VERSION="12 (30 de diciembre de 2026)";
+const VERSION="13 (30 de diciembre de 2026)";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rad=Math.PI/180, mod=(a,n)=>((a%n)+n)%n, difA=(a,b)=>mod(a-b+180,360)-180;
@@ -499,8 +505,8 @@ function calculaVista(o,dat,hayAlt){
  return{ojo,per,v,hayAlt}}
 async function abreMirador(o,nom){const p=pideBrujula();if(proa)ponProa(false);cierra();
  if(!o){arrancaGPS();if(!yo&&gps==null)return}
- mir={o,nom,B:0,P:0,da:0,dp:0,off:null,sen:false,cam:null,vista:null,max:FAR,est:o?"Mirando el terreno…":"Buscando tu posición…",caj:[],suc:true};
- $("mira").hidden=false;pantalla(true);miraMide();miraBot();requestAnimationFrame(miraBucle);
+ mir={o,nom,zm:1,col:null,B:0,P:0,da:0,dp:0,off:null,sen:false,cam:null,vista:null,max:FAR,est:o?"Mirando el terreno…":"Buscando tu posición…",caj:[],suc:true};
+ $("mira").hidden=false;pantalla(true);miraF="";miraFiltros();mirZum(1);miraMide();miraBot();requestAnimationFrame(miraBucle);
  p.then(ok=>{if(ok&&!abreMirador.y){abreMirador.y=1;addEventListener("ondeviceorientationabsolute"in window?"deviceorientationabsolute":"deviceorientation",miraSensor)}});
  if(o)miraCalcula();else if(yo){mir.o={...yo};miraCalcula()}}
 async function miraCalcula(){const m=mir;m.est="Mirando el terreno y los nombres…";m.suc=true;
@@ -518,37 +524,60 @@ function miraSensor(e){if(!mir||e.alpha==null||e.beta==null)return;const a=e.alp
 const mc=$("mCan"),mx2=mc.getContext("2d");
 function miraMide(){if(!mir)return;mc.width=innerWidth*DPR;mc.height=innerHeight*DPR;mir.suc=true}
 addEventListener("resize",miraMide);
-function focal(){const w=innerWidth,h=innerHeight,v=$("mVid");if(mir.cam&&v.videoWidth){const s=Math.max(w/v.videoWidth,h/v.videoHeight);return Math.max(v.videoWidth,v.videoHeight)*s/2/Math.tan(32*rad)}return w/2/Math.tan((w>h?35:25)*rad)}
+function focal(){return focal1()*(mir.zm||1)}
+function focal1(){const w=innerWidth,h=innerHeight,v=$("mVid");if(mir.cam&&v.videoWidth){const s=Math.max(w/v.videoWidth,h/v.videoHeight);return Math.max(v.videoWidth,v.videoHeight)*s/2/Math.tan(32*rad)}return w/2/Math.tan((w>h?35:25)*rad)}
 let miraT=0,miraF="";
 function miraBucle(){if(!mir)return;if(mir.suc){mir.suc=false;miraPinta();const t=Date.now();if(t-miraT>300){miraT=t;miraCentro()}else setTimeout(()=>{if(mir)mir.suc=true},320)}requestAnimationFrame(miraBucle)}
-const CM={peak:"#ffd98a",via:"#ffb27a",rio:"#9fd8ff",agua:"#9fd8ff"};
+/* cada nombre lleva su color: etiqueta, línea, punto y lista de abajo */
+const COLM=["#ffd23f","#5ee0ff","#ff8fab","#8df06a","#ffa24d","#d3a6ff","#ffffff","#5ff0c0"];
+const MFIL={pueblo:["Pueblos",["city","town","village"]],aldea:["Aldeas",["hamlet","suburb","isolated_dwelling"]],monte:["Montes",["peak"]],via:["Carreteras",["via"]],agua:["Agua",["rio","agua","island","faro"]],cast:["Castillos",["castillo"]]};
+const K2F={};for(const f in MFIL)for(const k of MFIL[f][1])K2F[k]=f;
+const mirPasa=o=>o.d<=mir.max&&D.aj.mirF[K2F[o.k]]!==false;
+function miraFiltros(){if(!D.aj.mirF)D.aj.mirF={};$("mFil").innerHTML=Object.entries(MFIL).map(([k,f])=>`<button data-mf="${k}" aria-pressed="${D.aj.mirF[k]!==false}">${f[0]}</button>`).join("");$("mFil").querySelectorAll("button").forEach(b=>{let t,largo;const solo=()=>{largo=true;for(const k in MFIL)D.aj.mirF[k]=k===b.dataset.mf;guarda();miraFiltros();mir.suc=true};b.onpointerdown=()=>{largo=false;t=setTimeout(solo,550)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t);b.oncontextmenu=e=>e.preventDefault();b.onclick=()=>{if(largo)return;const k=b.dataset.mf;D.aj.mirF[k]=D.aj.mirF[k]===false;guarda();b.setAttribute("aria-pressed",D.aj.mirF[k]);mir.suc=true}})}
+function mirZum(z){if(!mir)return;mir.zm=Math.max(1,Math.min(8,z));$("mVid").style.transform=mir.zm>1?`scale(${mir.zm})`:"";$("mMe").disabled=mir.zm<=1;$("mZt").textContent=mir.zm>1.05?mir.zm.toFixed(1).replace(".",",")+"×":"";mir.suc=true}
+/* lo más cercano a la línea del centro */
+function mirCentro3(){const B=mod(mir.B+mir.da,360),an=Math.max(1.2,5/mir.zm);return mir.vista.v.filter(o=>mirPasa(o)&&Math.abs(difA(o.az,B))<an).sort((a,b)=>(Math.abs(difA(a.az,B))*7*mir.zm-a.w*.35)-(Math.abs(difA(b.az,B))*7*mir.zm-b.w*.35)).slice(0,3).sort((a,b)=>Math.abs(difA(a.az,B))-Math.abs(difA(b.az,B)))}
+/* ordena las etiquetas en alturas para que ninguna línea cruce el nombre de otra */
+function mirOrden(l){const n=l.length,arr=l.map(()=>[]),gr=l.map(()=>0);for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j&&l[i].x>l[j].s-5&&l[i].x<l[j].s+l[j].an+5){arr[j].push(i);gr[i]++}
+ const o=[],q=[];gr.forEach((g,i)=>g||q.push(i));while(q.length){q.sort((a,b)=>l[a].x-l[b].x);const j=q.shift();o.push(j);for(const i of arr[j])if(!--gr[i])q.push(i)}return o.length===n?o.map(i=>l[i]):null}
+function mirEtiquetas(l,nf,w){let pu=[];const cu={};
+ for(const q of l){if(pu.length>=nf)break;if(pu.some(u=>Math.abs(u.x-q.x)<16))continue;const x=q.x,a=q.an,ops=[x-14,x-a+14,x-a/2].map(s=>Math.max(4,Math.min(w-4-a,s)));let ok=null;for(const s of ops){const t=mirOrden([...pu,{...q,s}]);if(t){ok=t;break}}if(ok)pu=ok}
+ return pu}
 function miraPinta(){const c=mx2,w=innerWidth,h=innerHeight,f=focal(),B=mod(mir.B+mir.da,360),P=mir.P+mir.dp,X=a=>w/2+f*Math.tan(difA(a,B)*rad),Y=e=>h/2-f*Math.tan(Math.max(-80,Math.min(80,e-P))*rad),med=Math.min(70,Math.atan(w/2/f)/rad+1);
  c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,w,h);const vis=mir.vista;mir.caj=[];
  if(!mir.cam){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#1d5276");g.addColorStop(1,"#a9c9d6");c.fillStyle=g;c.fillRect(0,0,w,h)}
  $("mRum").textContent=Math.round(B)%360+"° "+card(B);
  if(!vis)return;
- const perfil=L=>{c.beginPath();let n=0;for(let i=Math.floor((B-med)*2);i<=Math.ceil((B+med)*2);i++){const x=X(i/2),y=Y(L[mod(i,720)]);n++?c.lineTo(x,y):c.moveTo(x,y)}};
- if(vis.hayAlt){if(!mir.cam)[[2,"#6f97a3"],[1,"#4b7a72"],[0,"#2f5a45"]].forEach(([k,q])=>{perfil(vis.per[k]);c.lineTo(w+50,h+50);c.lineTo(-50,h+50);c.closePath();c.fillStyle=q;c.fill()});
+ const perfil=L=>{c.beginPath();let n=0;for(let i=Math.floor((B-med)*2)-1;i<=Math.ceil((B+med)*2)+1;i++){const x=X(i/2),y=Y(L[mod(i,720)]);n++?c.lineTo(x,y):c.moveTo(x,y)}};
+ if(vis.hayAlt){if(!mir.cam)[[2,"#6f97a3"],[1,"#4b7a72"],[0,"#2f5a45"]].forEach(([k,q])=>{perfil(vis.per[k]);c.lineTo(w*3,h+50);c.lineTo(-w*2,h+50);c.closePath();c.fillStyle=q;c.fill()});
   else{perfil(vis.per[2]);c.lineJoin="round";c.lineWidth=5;c.strokeStyle="#00000066";c.stroke();c.lineWidth=2;c.strokeStyle="#ffd23f";c.stroke()}}
- c.strokeStyle="#ffffff70";c.lineWidth=1;c.setLineDash([4,6]);c.beginPath();c.moveTo(w/2,96);c.lineTo(w/2,h-190);c.stroke();c.setLineDash([]);
- const l=vis.v.filter(o=>o.d<=mir.max&&Math.abs(difA(o.az,B))<med).map(o=>({o,x:X(o.az),y:Y(o.e),w:o.w+(Math.abs(difA(o.az,B))<5?25:0)})).filter(q=>q.x>4&&q.x<w-4&&q.y>-200&&q.y<h+200).sort((a,b)=>b.w-a.w).slice(0,70);
- const fl=[],top=112,alto=23,lim=Math.max(top+alto*4,Math.min(h-240,Y(Math.max(...vis.per[2].filter((_,i)=>Math.abs(difA(i/2,B))<med)))-14)),nf=Math.max(4,Math.min(14,Math.floor((lim-top)/alto)));
- c.font='600 14px "Avenir Next",system-ui,sans-serif';c.textAlign="center";const pu=[];
- for(const q of l){const t=(q.o.p.n.length>24?q.o.p.n.slice(0,23)+"…":q.o.p.n)+" · "+(q.o.d<9950?(q.o.d/1000).toFixed(1).replace(".",","):Math.round(q.o.d/1000))+" km",a=c.measureText(t).width/2+7,cxx=Math.max(a+3,Math.min(w-a-3,q.x));let r=nf-1;for(;r>=0;r--)if(!(fl[r]||[]).some(z=>cxx-a<z[1]+4&&cxx+a>z[0]-4))break;if(r<0)continue;(fl[r]=fl[r]||[]).push([cxx-a,cxx+a]);pu.push({q,t,a,cxx,y:top+r*alto})}
- for(const u of pu){const col=CM[u.q.o.k]||"#ffffff",yy=Math.max(u.y+alto,Math.min(h-185,u.q.y));c.strokeStyle="#00000080";c.lineWidth=3;c.beginPath();c.moveTo(u.q.x,u.y+18);c.lineTo(u.q.x,yy);c.stroke();c.strokeStyle=col;c.lineWidth=1.2;c.stroke();c.beginPath();c.arc(u.q.x,yy,3.5,0,7);c.fillStyle=col;c.fill()}
- for(const u of pu){c.fillStyle="#10283ae0";c.beginPath();c.roundRect?c.roundRect(u.cxx-u.a,u.y,u.a*2,20,6):c.rect(u.cxx-u.a,u.y,u.a*2,20);c.fill();c.fillStyle=CM[u.q.o.k]||"#fff";c.fillText(u.t,u.cxx,u.y+15);mir.caj.push([u.cxx-u.a,u.y-4,u.cxx+u.a,u.y+24,u.q.o])}}
-function miraCentro(){const c=$("mCen"),vis=mir.vista,B=mod(mir.B+mir.da,360);let t="",l=[];
+ const top=$("mFil").getBoundingClientRect().bottom+12,bajo=$("mInf").getBoundingClientRect().top-10,alto=32,hz=Y(Math.max(...vis.per[2].filter((_,i)=>Math.abs(difA(i/2,B))<med)));
+ c.strokeStyle="#ffffff90";c.lineWidth=1.5;c.setLineDash([4,6]);c.beginPath();c.moveTo(w/2,top);c.lineTo(w/2,bajo);c.stroke();c.setLineDash([]);
+ const cen=mirCentro3(),antes=mir.col||new Map(),nk={};
+ const l=vis.v.filter(o=>mirPasa(o)&&Math.abs(difA(o.az,B))<med).map(o=>({o,x:X(o.az),y:Y(o.e),w:o.w+(cen[0]===o?200:cen.includes(o)?80:0)+(antes.has(o.p.id)?14:0)})).filter(q=>q.x>8&&q.x<w-8&&q.y>-200&&q.y<h+200).sort((a,b)=>b.w-a.w);
+ /* reparte entre tipos: cada repetido del mismo tipo baja un poco */
+ const el=[];const rest=l.slice(0,60);while(rest.length&&el.length<30){let m=0,mw=-1e9;rest.forEach((q,i)=>{const v=q.w-(nk[K2F[q.o.k]]||0)*12;if(v>mw){mw=v;m=i}});const q=rest.splice(m,1)[0];nk[K2F[q.o.k]]=(nk[K2F[q.o.k]]||0)+1;el.push(q)}
+ c.font='700 16px "Avenir Next",system-ui,sans-serif';c.textAlign="left";
+ for(const q of el){q.t=(q.o.p.n.length>21?q.o.p.n.slice(0,20)+"…":q.o.p.n)+"  "+(q.o.d<9950?(q.o.d/1000).toFixed(1).replace(".",","):Math.round(q.o.d/1000))+" km";q.an=Math.min(w-8,c.measureText(q.t).width+16)}
+ const nf=Math.max(3,Math.min(6,Math.floor((Math.min(bajo-30,hz)-14-top)/alto))),pu=mirEtiquetas(el,nf,w),col=new Map(),us=new Set();
+ for(const u of pu){const k=antes.get(u.o.p.id);if(k&&!us.has(k)){col.set(u.o.p.id,k);us.add(k)}}for(const u of pu)if(!col.has(u.o.p.id)){const k=COLM.find(k=>!us.has(k));col.set(u.o.p.id,k);us.add(k)}mir.col=col;
+ const base=Math.max(top,Math.min(bajo-30,hz)-14-pu.length*alto);
+ pu.forEach((u,i)=>{u.yy=base+i*alto;const k=col.get(u.o.p.id),yp=Math.max(u.yy+alto,Math.min(bajo,u.y)),g=cen[0]===u.o;c.lineCap="round";c.beginPath();c.moveTo(u.x,u.yy+20);c.lineTo(u.x,yp);c.strokeStyle="#000000a0";c.lineWidth=g?7:5;c.stroke();c.strokeStyle=k;c.lineWidth=g?4:2.5;c.stroke();c.beginPath();c.arc(u.x,yp,g?9:7,0,7);c.fillStyle=k;c.fill();c.strokeStyle="#10283a";c.lineWidth=2;c.stroke()});
+ pu.forEach(u=>{const k=col.get(u.o.p.id);c.beginPath();c.roundRect?c.roundRect(u.s,u.yy,u.an,27,7):c.rect(u.s,u.yy,u.an,27);c.fillStyle=k;c.fill();c.strokeStyle=cen[0]===u.o?"#d23a1c":"#10283a";c.lineWidth=cen[0]===u.o?3:1.5;c.stroke();c.fillStyle="#10283a";c.fillText(u.t,u.s+8,u.yy+19,u.an-16);mir.caj.push([u.s,u.yy-3,u.s+u.an,u.yy+30,u.o])})}
+function miraCentro(){const c=$("mCen"),vis=mir.vista;let t="",l=[];
  if(mir.est)t=`<p>${esc(mir.est)}</p>`+(/No se pudo/.test(mir.est)?'<button class="bot" id="mRe">Reintentar</button>':"");else if(mir.suelo)t="<p>Levanta el móvil y apunta al horizonte.</p>";
- else if(vis){l=vis.v.filter(o=>o.d<=mir.max&&Math.abs(difA(o.az,B))<4).sort((a,b)=>(Math.abs(difA(a.az,B))*7-a.w*.35)-(Math.abs(difA(b.az,B))*7-b.w*.35)).slice(0,3).sort((a,b)=>a.d-b.d);t=l.length?l.map((o,i)=>`<button class="fila" data-i="${i}"><span class="t"><b>${esc(o.p.n)}</b><small>${o.p.tipo}${o.h?" · "+o.h+" m de altura":""}</small></span><span class="d">${txtD(o.d)}</span></button>`).join(""):"<p>Nada con nombre a la vista en el centro. Gira un poco.</p>"}
+ else if(vis){l=mirCentro3();const co=l.filter(o=>mir.col&&mir.col.has(o.p.id));if(co.length)l=co;t=l.length?l.map((o,i)=>{const k=mir.col&&mir.col.get(o.p.id);return`<button class="fila" data-i="${i}"><span class="mPt" style="background:${k||"none"};${k?"":"border-style:dashed"}"></span><span class="t"><b>${esc(o.p.n)}</b><small>${o.p.tipo}${o.h?" · "+o.h+" m de altura":""}</small></span><span class="d">${txtD(o.d)}</span></button>`}).join(""):Object.keys(MFIL).every(k=>D.aj.mirF[k]===false)?"<p>Tienes todos los filtros apagados. Enciende alguno arriba.</p>":"<p>Nada en el centro. Gira un poco o enciende más filtros.</p>"}
  if(t===miraF)return;miraF=t;c.innerHTML=t;c.querySelectorAll(".fila").forEach(b=>b.onclick=()=>miraFicha(l[b.dataset.i]));if($("mRe"))$("mRe").onclick=miraCalcula}
 function miraFicha(o){const ya=pois.find(q=>q.id===o.p.id);ficha(ya||o.p)}
 function miraBot(){if(!mir)return;$("mCam").textContent=mir.cam?"Dibujo":"Cámara";$("mAyu").textContent=!mir.vista?"":!mir.sen?"Arrastra para girar la vista.":!mir.fino?"Para afinar la brújula, pon el móvil plano un par de segundos y vuelve a levantarlo.":mir.cam?"Si la línea amarilla no coincide con los montes, arrástrala hasta que cuadre.":"Si no coincide con lo que ves, arrastra hasta que cuadre."}
 $("mCam").onclick=async()=>{const m=mir,v=$("mVid");if(m.cam){m.cam.getTracks().forEach(t=>t.stop());m.cam=null;v.srcObject=null;v.hidden=true;m.suc=true;miraBot();return}
  try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920}}});if(mir!==m){s.getTracks().forEach(t=>t.stop());return}m.cam=s;v.srcObject=s;v.hidden=false;v.onloadedmetadata=()=>{if(mir)mir.suc=true};await v.play().catch(()=>{});m.suc=true;miraBot()}catch(e){aviso("No tengo permiso para la cámara. Puedes seguir con el dibujo.",5000)}};
 $("mFin").onclick=()=>{cierra();cierraMirador()};$("mMax").onchange=e=>{mir.max=+e.target.value;mir.suc=true;e.target.blur()};
-let mA=null;mc.addEventListener("pointerdown",e=>{mc.setPointerCapture(e.pointerId);mA={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,m:false}});
-mc.addEventListener("pointermove",e=>{if(!mA||!mir)return;if(!mA.m&&Math.hypot(e.clientX-mA.x0,e.clientY-mA.y0)<7)return;mA.m=true;const f=focal();mir.da-=(e.clientX-mA.x)/f/rad;mir.dp=Math.max(-25,Math.min(25,mir.dp+(e.clientY-mA.y)/f/rad));mA.x=e.clientX;mA.y=e.clientY;mir.suc=true});
-mc.addEventListener("pointerup",e=>{if(mA&&!mA.m&&mir){const h=mir.caj.find(c=>e.clientX>c[0]&&e.clientX<c[2]&&e.clientY>c[1]&&e.clientY<c[3]);if(h)miraFicha(h[4]);else if(!$("hoja").hidden)cierra()}mA=null});mc.addEventListener("pointercancel",()=>mA=null);
+let mA=null;const mD=new Map();let mPz=0;const mSep=()=>{const[a,b]=[...mD.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+$("mMa").onclick=()=>mirZum(mir.zm*1.5);$("mMe").onclick=()=>mirZum(mir.zm/1.5);
+mc.addEventListener("pointerdown",e=>{mc.setPointerCapture(e.pointerId);mD.set(e.pointerId,{x:e.clientX,y:e.clientY});if(mD.size===2){mPz=mSep()/mir.zm;mA=null;return}if(mD.size>2)return;mA={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,m:false}});
+mc.addEventListener("pointermove",e=>{if(mD.has(e.pointerId))mD.set(e.pointerId,{x:e.clientX,y:e.clientY});if(mir&&mD.size===2&&mPz){mirZum(mSep()/mPz);return}if(!mA||!mir)return;if(!mA.m&&Math.hypot(e.clientX-mA.x0,e.clientY-mA.y0)<7)return;mA.m=true;const f=focal();mir.da-=(e.clientX-mA.x)/f/rad;mir.dp=Math.max(-25,Math.min(25,mir.dp+(e.clientY-mA.y)/f/rad));mA.x=e.clientX;mA.y=e.clientY;mir.suc=true});
+mc.addEventListener("pointerup",e=>{mD.delete(e.pointerId);mPz=0;if(mA&&!mA.m&&mir){const h=mir.caj.find(c=>e.clientX>c[0]&&e.clientX<c[2]&&e.clientY>c[1]&&e.clientY<c[3]);if(h)miraFicha(h[4]);else if(!$("hoja").hidden)cierra()}mA=null});mc.addEventListener("pointercancel",e=>{mD.delete(e.pointerId);mPz=0;mA=null});
 $("bMira").onclick=()=>abreMirador();
 
 /* ---------- Qué hay cerca ---------- */
