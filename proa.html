@@ -635,6 +635,8 @@ async function cargar(c,r=D.aj.radio){
  if(f===2){ultC=null;const a=await lee("ultimos");if(a&&a.pois.length&&dist(a.c,c)<a.c.r*2){pois=a.pois;aviso("Sin conexión. Te enseño lo último que había buscado por aquí.")}else aviso("No se pudo buscar. Revisa la conexión y pulsa «Buscar en esta zona».",6000)}
  else{if(res[0].status==="rejected"){if(!vz)aviso(`Faltan sitios: los servidores están ocupados. Los pido solo en ${faltan()} min. Mientras, tienes los de Wikipedia.`,6000)}else if(!pois.length)aviso("No encontré nada por aquí. Prueba con más distancia en «Ver».");pon("ultimos",{c:ultC,pois})}
  pinta();delante();if(panel==="cerca")cerca();if(panel==="mis"){const y=$("cuerpo").scrollTop;mis();$("cuerpo").scrollTop=y}alrededor();if(pend){const p=pend;pend=null;cargar(...p)}}
+const enZona=c=>!!ultC&&dist(ultC,c)<=ultC.r*.6;
+function buscaSola(){const c=centro();if(!cargando&&!proa&&V.z>=11&&!enZona(c))cargar(c)}
 function miraZona(){if(cargando)return;const c=centro();$("zona").hidden=proa||V.z<11||(!!ultC&&dist(ultC,c)<ultC.r*.6)}
 $("zona").onclick=()=>cargar(centro());
 
@@ -739,8 +741,8 @@ const abiertas=new Set();
 const FLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',cuenta=(n,a,b)=>n===1?"1 "+a:n+" "+b;
 function pliega(q,set,at,otra){$("cuerpo").querySelectorAll(q).forEach(b=>b.onclick=()=>{const y=$("cuerpo").scrollTop,k=b.dataset[at];set.has(k)?set.delete(k):set.add(k);otra();$("cuerpo").scrollTop=y;const n=$("cuerpo").querySelector(`[data-${at}="${k}"]`);if(n)n.focus({preventScroll:true})})}
 function mis(){const o=desde(),pinta1=(c,nv)=>{const ab=abiertas.has(c.id),h=hijas(c),l=D.puntos.filter(p=>p.carp===c.id),tot=ptsDe(c).length,zn=zonaDe(c),zt=c.auto==="patri"||h.some(x=>x.auto)?[...rama(c)].reduce((n,i)=>n+zonaDe(carpDe(i)).length,0):zn.length,esA=[...rama(c)].some(i=>carpDe(i).auto),sa=`style="padding-left:${Math.min(nv,5)*20}px"`,sb=`style="padding-left:${Math.min(nv+1,6)*20+12}px"`;
-  return`<div class="fila" ${sa}><button class="t carp" data-abre="${c.id}" aria-expanded="${ab}">${FLE}<span><b style="font-size:${nv?17:18}px">${esc(c.n)}</b><small>${h.length?cuenta(h.length,"subcarpeta","subcarpetas")+" · ":""}${esA?[tot?cuenta(tot,"guardado","guardados"):"",zt?zt+(c.auto==="xunta"?" elementos":" en la zona"):""].filter(Boolean).join(" · ")||"Ninguno en la zona":cuenta(tot,"punto","puntos")}</small></span></button><input type="checkbox" class="sw" data-c="${c.id}" aria-label="Mostrar carpeta ${esc(c.n)}"${c.ver!==false?" checked":""}></div>`+
-  (ab?h.map(x=>pinta1(x,nv+1)).join("")+l.map(p=>`<div class="fila" ${sb}><button class="t" data-p="${p.id}"><b>${esc(p.n)}</b><small>a ${txtD(dist(o,p))}</small></button><input type="checkbox" class="sw" data-v="${p.id}" aria-label="Mostrar ${esc(p.n)}"${p.ver!==false?" checked":""}></div>`).join("")+(zn.length?`<p class="nota" ${sb}>En esta zona</p>`+(zn.map(p=>[p,dist(o,p)]).sort((a,b)=>a[1]-b[1]).slice(0,60).map(([p,d])=>`<div class="fila" ${sb}><button class="t" data-z="${esc(p.id)}"><b>${esc(p.n)}</b><small>a ${txtD(d)}</small></button></div>`).join("")):"")+`<div class="fila acc" ${sb}><button data-sub="${c.id}">Nueva subcarpeta</button><button data-ren="${c.id}">Editar carpeta</button></div>`:"")};
+  return`<div class="fila" ${sa}><button class="t carp" data-abre="${c.id}" aria-expanded="${ab}">${FLE}<span><b style="font-size:${nv?17:18}px">${esc(c.n)}</b><small>${h.length?cuenta(h.length,"subcarpeta","subcarpetas")+" · ":""}${esA?[tot?cuenta(tot,"guardado","guardados"):"",zt?zt+(c.auto==="xunta"?" elementos":" en la zona"):""].filter(Boolean).join(" · ")||(cargando?"Buscando…":!ultC?"Sin buscar todavía":"Ninguno en la zona"):cuenta(tot,"punto","puntos")}</small></span></button><input type="checkbox" class="sw" data-c="${c.id}" aria-label="Mostrar carpeta ${esc(c.n)}"${c.ver!==false?" checked":""}></div>`+
+  (ab?(c.auto==="patri"?`<div class="fila" ${sb}><button class="bot" data-bz ${cargando?"disabled":""}>${cargando?"Buscando…":"Buscar en esta zona"}</button><select data-br aria-label="Hasta qué distancia" style="flex:1;margin:0;min-width:0">${[1000,2000,5000].map(x=>`<option value="${x}"${x===D.aj.radio?" selected":""}>a ${x/1000} km</option>`).join("")}</select></div>${V.z<11?`<p class="nota" ${sb}>El mapa está muy lejos. Acércalo a la zona que quieras y pulsa Buscar.</p>`:""}`:"")+h.map(x=>pinta1(x,nv+1)).join("")+l.map(p=>`<div class="fila" ${sb}><button class="t" data-p="${p.id}"><b>${esc(p.n)}</b><small>a ${txtD(dist(o,p))}</small></button><input type="checkbox" class="sw" data-v="${p.id}" aria-label="Mostrar ${esc(p.n)}"${p.ver!==false?" checked":""}></div>`).join("")+(zn.length?`<p class="nota" ${sb}>En esta zona</p>`+(zn.map(p=>[p,dist(o,p)]).sort((a,b)=>a[1]-b[1]).slice(0,60).map(([p,d])=>`<div class="fila" ${sb}><button class="t" data-z="${esc(p.id)}"><b>${esc(p.n)}</b><small>a ${txtD(d)}</small></button></div>`).join("")):"")+`<div class="fila acc" ${sb}><button data-sub="${c.id}">Nueva subcarpeta</button><button data-ren="${c.id}">Editar carpeta</button></div>`:"")};
  hoja("Mis puntos",`<div class="bots"><button class="bot" id="aqui">Marcar donde estoy</button><button class="bot s" id="nueC">Nueva carpeta</button><button class="bot s" id="sy">Ruta con Sygic</button><button class="bot s" id="impo">Importar puntos</button><button class="bot s" id="expo">Exportar puntos</button></div><p class="nota">Para marcar otro sitio, deja el dedo apretado en el mapa. Pulsa una carpeta para ver lo que tiene dentro. El interruptor lo oculta o lo muestra en el mapa.</p>`+hijas(null).map(c=>pinta1(c,0)).join("")+
  `<h3>Copia de seguridad</h3><p class="nota">Tus puntos se guardan solo en este aparato. Haz una copia de vez en cuando; también sirve para pasarlos al iPad.</p><div class="bots"><button class="bot s" id="cop">Guardar copia</button><button class="bot s" id="rec">Recuperar copia</button></div>`,"mis");
  const q=s=>$("cuerpo").querySelectorAll(s);
@@ -748,6 +750,7 @@ function mis(){const o=desde(),pinta1=(c,nv)=>{const ab=abiertas.has(c.id),h=hij
  q("[data-v]").forEach(b=>b.onchange=()=>{D.puntos.find(p=>p.id===b.dataset.v).ver=b.checked;guarda();pinta()});
  q("[data-p]").forEach(b=>b.onclick=()=>{const p=D.puntos.find(p=>p.id===b.dataset.p);p.mio=true;if(proa)ponProa(false);sigue=false;ve(p,Math.max(V.z,16));ficha(p)});
  q("[data-z]").forEach(b=>b.onclick=()=>{const p=pois.find(p=>p.id===b.dataset.z)||D.xunta.find(p=>p.id===b.dataset.z);if(!p)return;if(proa)ponProa(false);sigue=false;ve(p,Math.max(V.z,16));ficha(p)});
+ const otra=()=>{if(V.z<11){aviso("Acerca antes el mapa a la zona que quieras.");return}cargar(centro());mis()};q("[data-bz]").forEach(b=>b.onclick=otra);q("[data-br]").forEach(b=>b.onchange=()=>{D.aj.radio=+b.value;guarda();otra()});
  pliega("[data-abre]",abiertas,"abre",mis);
  q("[data-ren]").forEach(b=>b.onclick=()=>carpeta(carpDe(b.dataset.ren)));q("[data-sub]").forEach(b=>b.onclick=()=>carpeta(null,b.dataset.sub));$("nueC").onclick=()=>carpeta(null,"");
  $("aqui").onclick=()=>{if(yo)nuevoPunto(yo);else{arrancaGPS()}};$("cop").onclick=copia;$("expo").onclick=exporta;$("impo").onclick=importa;$("sy").onclick=rutaSygic;$("rec").onclick=()=>$("fCopia").click()}
@@ -816,7 +819,7 @@ $("fXunta").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
 /* ---------- Botones ---------- */
 $("bProa").onclick=()=>ponProa(!proa);
 $("bCerca").onclick=()=>panel==="cerca"?cierra():cerca();
-$("bMis").onclick=()=>{if(panel==="mis")cierra();else{abiertas.clear();mis()}};
+$("bMis").onclick=()=>{if(panel==="mis")cierra();else{abiertas.clear();buscaSola();mis()}};
 $("bVer").onclick=()=>{if(panel==="ver")cierra();else{abiertasV.clear();ver()}};
 $("yo").onclick=()=>{if(ruta){ponProa(true);sigue=true;if(yo)ve(yo);return}sigue=true;arrancaGPS();if(yo){ve(yo,Math.max(V.z,16));if(!ultC||dist(ultC,yo)>ultC.r*.5)cargar(yo)}};
 $("norte").onclick=()=>{V.r=0;pinta()};
@@ -827,11 +830,12 @@ $("busca").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim();if(
  catch(x){aviso("No se pudo buscar. Revisa la conexión.")}};
 document.addEventListener("input",e=>{const t=e.target;if((t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&t.type==="text"))&&t.value&&!e.isComposing){const m=t.value[0].toLocaleUpperCase("es");if(m!==t.value[0]){const s=t.selectionStart;t.value=m+t.value.slice(1);t.setSelectionRange(s,s)}}});
 
-(async()=>{await abrirDB();const g=await lee("datos");if(g)D={...D,...g};D.aj={...AJ0,...D.aj,capas:{...AJ0.capas,...(D.aj.capas||{})}};preparaGrupos();preparaPatri();if(!MAPAS[D.aj.mapa])D.aj.mapa="osm";if(D.aj.vista)V={...V,...D.aj.vista};
+(async()=>{await abrirDB();const g=await lee("datos");if(g)D={...D,...g};D.aj={...AJ0,...D.aj,capas:{...AJ0.capas,...(D.aj.capas||{})}};preparaGrupos();preparaPatri();if(!D.aj.r2){D.aj.r2=1;if(D.aj.radio<=1000)D.aj.radio=2000}if(!MAPAS[D.aj.mapa])D.aj.mapa="osm";if(D.aj.vista)V={...V,...D.aj.vista};
  try{navigator.storage.persist()}catch(e){}
  $("credito").innerHTML=MAPAS[D.aj.mapa].a;ojo();medida();bucle();
  zonas=await lee("zonas")||[];espera=await lee("espera2")||espera;
  const u=await lee("ultimos");if(u&&dist(u.c,centro())<u.c.r*2){pois=u.pois;ultC=u.c;pinta()}
+ if(g)buscaSola();
  if(!g)hoja("Proa",`<p>Mira qué tienes cerca y qué tienes delante.</p><p>Pulsa <b>Empezar</b> y permite la ubicación. Después, con <b>Proa</b>, el mapa gira contigo y la línea roja señala hacia dónde miras.</p><p class="nota">Tu posición se usa para buscar sitios en Wikipedia y OpenStreetMap. Tus puntos se guardan solo en este aparato.</p><div class="bots"><button class="bot" id="emp">Empezar</button></div>`),$("emp").onclick=()=>{guarda();cierra();sigue=true;arrancaGPS()}})();
 </script>
 </body>
