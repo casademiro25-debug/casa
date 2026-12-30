@@ -63,6 +63,7 @@ body.nav #aviso{top:calc(180px + var(--sat))}
 .nota{color:var(--gris);font-size:14px}
 .fila{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border-bottom:1px solid var(--linea);text-align:left}
 .fila .t{flex:1;min-width:0;text-align:left}
+.carp{display:flex;align-items:center;gap:10px;min-height:44px}.carp svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gris);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.carp[aria-expanded=true] svg{transform:rotate(90deg)}
 .fila b{display:block;font-weight:600;overflow-wrap:anywhere}
 .fila small{color:var(--gris);font-size:14px}
 .fila .d{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;font-size:15px}
@@ -695,15 +696,15 @@ function edita(p){calla();const nuevo=!p.id||!D.puntos.includes(p);fotoN=undefin
   await guarda();ficha(p);aviso("Guardado",1800)}}
 $("fFoto").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);fotoN=c.toDataURL("image/jpeg",.8);URL.revokeObjectURL(u);if($("vF"))$("vF").innerHTML=`<img class="foto" alt="Foto elegida" src="${fotoN}">`};i.onerror=()=>aviso("No pude leer esa foto.");i.src=u};
 const abiertas=new Set();
-function mis(){const o=desde();hoja("Mis puntos",`<div class="bots"><button class="bot" id="aqui">Marcar donde estoy</button><button class="bot s" id="sy">Ruta con Sygic</button><button class="bot s" id="impo">Importar puntos</button><button class="bot s" id="expo">Exportar puntos</button></div><p class="nota">Para marcar otro sitio, deja el dedo apretado en el mapa. El interruptor oculta o muestra cada carpeta y cada punto.</p>`+
- D.carpetas.map(c=>{const l=D.puntos.filter(p=>p.carp===c.id);return`<div class="fila"><button class="t" data-ren="${c.id}"><b style="font-size:18px">${esc(c.n)}</b><small>${l.length===1?"1 punto":l.length+" puntos"}</small></button><input type="checkbox" class="sw" data-c="${c.id}" aria-label="Mostrar carpeta ${esc(c.n)}"${c.ver?" checked":""}></div>`+
-  l.slice(0,abiertas.has(c.id)?l.length:12).map(p=>`<div class="fila" style="padding-left:14px"><button class="t" data-p="${p.id}"><b>${esc(p.n)}</b><small>a ${txtD(dist(o,p))}</small></button><input type="checkbox" class="sw" data-v="${p.id}" aria-label="Mostrar ${esc(p.n)}"${p.ver!==false?" checked":""}></div>`).join("")+(l.length>12&&!abiertas.has(c.id)?`<button class="fila" data-mas="${c.id}" style="padding-left:14px;color:var(--mar);font-weight:600">Ver los ${l.length}</button>`:"")}).join("")+
+function mis(){const o=desde();hoja("Mis puntos",`<div class="bots"><button class="bot" id="aqui">Marcar donde estoy</button><button class="bot s" id="sy">Ruta con Sygic</button><button class="bot s" id="impo">Importar puntos</button><button class="bot s" id="expo">Exportar puntos</button></div><p class="nota">Para marcar otro sitio, deja el dedo apretado en el mapa. Pulsa una carpeta para ver sus puntos. El interruptor los oculta o los muestra en el mapa.</p>`+
+ D.carpetas.map(c=>{const l=D.puntos.filter(p=>p.carp===c.id);const ab=abiertas.has(c.id);return`<div class="fila"><button class="t carp" data-abre="${c.id}" aria-expanded="${ab}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span><b style="font-size:18px">${esc(c.n)}</b><small>${l.length===1?"1 punto":l.length+" puntos"}</small></span></button><input type="checkbox" class="sw" data-c="${c.id}" aria-label="Mostrar carpeta ${esc(c.n)}"${c.ver?" checked":""}></div>`+
+  (ab?l.map(p=>`<div class="fila" style="padding-left:34px"><button class="t" data-p="${p.id}"><b>${esc(p.n)}</b><small>a ${txtD(dist(o,p))}</small></button><input type="checkbox" class="sw" data-v="${p.id}" aria-label="Mostrar ${esc(p.n)}"${p.ver!==false?" checked":""}></div>`).join("")+`<button class="fila" data-ren="${c.id}" style="padding-left:34px;color:var(--mar);font-weight:600">Cambiar nombre o borrar carpeta</button>`:"")}).join("")+
  `<h3>Copia de seguridad</h3><p class="nota">Tus puntos se guardan solo en este aparato. Haz una copia de vez en cuando; también sirve para pasarlos al iPad.</p><div class="bots"><button class="bot s" id="cop">Guardar copia</button><button class="bot s" id="rec">Recuperar copia</button></div>`,"mis");
  const q=s=>$("cuerpo").querySelectorAll(s);
  q("[data-c]").forEach(b=>b.onchange=()=>{D.carpetas.find(c=>c.id===b.dataset.c).ver=b.checked;guarda();pinta()});
  q("[data-v]").forEach(b=>b.onchange=()=>{D.puntos.find(p=>p.id===b.dataset.v).ver=b.checked;guarda();pinta()});
  q("[data-p]").forEach(b=>b.onclick=()=>{const p=D.puntos.find(p=>p.id===b.dataset.p);p.mio=true;if(proa)ponProa(false);sigue=false;ve(p,Math.max(V.z,16));ficha(p)});
- q("[data-mas]").forEach(b=>b.onclick=()=>{const y=$("cuerpo").scrollTop;abiertas.add(b.dataset.mas);mis();$("cuerpo").scrollTop=y});
+ q("[data-abre]").forEach(b=>b.onclick=()=>{const y=$("cuerpo").scrollTop,k=b.dataset.abre;abiertas.has(k)?abiertas.delete(k):abiertas.add(k);mis();$("cuerpo").scrollTop=y;const n=$("cuerpo").querySelector(`[data-abre="${k}"]`);if(n)n.focus({preventScroll:true})});
  q("[data-ren]").forEach(b=>b.onclick=()=>carpeta(D.carpetas.find(c=>c.id===b.dataset.ren)));
  $("aqui").onclick=()=>{if(yo)nuevoPunto(yo);else{arrancaGPS()}};$("cop").onclick=copia;$("expo").onclick=exporta;$("impo").onclick=importa;$("sy").onclick=rutaSygic;$("rec").onclick=()=>$("fCopia").click()}
 function carpeta(c){const n=D.puntos.filter(p=>p.carp===c.id).length;hoja("Carpeta",`<form id="fc"><label class="campo">Nombre<input id="cN" autocapitalize="sentences" value="${esc(c.n)}"></label><div class="bots"><button class="bot">Guardar</button>${D.carpetas.length>1?`<button type="button" class="bot r" id="cB">${n?"Borrar con sus puntos":"Borrar carpeta"}</button>`:""}</div></form>`);
@@ -757,7 +758,7 @@ $("fXunta").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
 /* ---------- Botones ---------- */
 $("bProa").onclick=()=>ponProa(!proa);
 $("bCerca").onclick=()=>panel==="cerca"?cierra():cerca();
-$("bMis").onclick=()=>panel==="mis"?cierra():mis();
+$("bMis").onclick=()=>{if(panel==="mis")cierra();else{abiertas.clear();mis()}};
 $("bVer").onclick=()=>panel==="ver"?cierra():ver();
 $("yo").onclick=()=>{if(ruta){ponProa(true);sigue=true;if(yo)ve(yo);return}sigue=true;arrancaGPS();if(yo){ve(yo,Math.max(V.z,16));if(!ultC||dist(ultC,yo)>ultC.r*.5)cargar(yo)}};
 $("norte").onclick=()=>{V.r=0;pinta()};
