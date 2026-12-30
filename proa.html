@@ -123,6 +123,7 @@ body.nav #aviso{top:calc(180px + var(--sat))}
 
 <script>
 "use strict";
+const VERSION="2.1",FECHA="30/12/2026";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rad=Math.PI/180, mod=(a,n)=>((a%n)+n)%n, difA=(a,b)=>mod(a-b+180,360)-180;
@@ -766,7 +767,7 @@ $("fCopia").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
   await guarda();mis();pinta();aviso(n===1?"Recuperado 1 punto":`Recuperados ${n} puntos`)}catch(x){aviso("Ese archivo no es una copia de Proa.")}};
 
 /* ---------- Ver: capas, mapa, ajustes ---------- */
-function ver(){const k=D.aj.capas;hoja("Ver en el mapa",`<div class="fila"><span class="t"><b>Todos los puntos</b><small>Déjalo apagado para ver el mapa limpio</small></span><input type="checkbox" class="sw" id="vT" aria-label="Todos los puntos"${D.aj.todo?" checked":""}></div>`+
+function ver(){const k=D.aj.capas;hoja("Ver en el mapa",`<p class="nota" style="margin-top:0">Versión ${VERSION} · ${FECHA}</p><div class="fila"><span class="t"><b>Todos los puntos</b><small>Déjalo apagado para ver el mapa limpio</small></span><input type="checkbox" class="sw" id="vT" aria-label="Todos los puntos"${D.aj.todo?" checked":""}></div>`+
  Object.entries(CAPAS).filter(([i])=>i!=="xunta"||D.xunta.length).map(([i,c])=>`<label class="fila"><span class="pt" style="background:${c.c}"></span><span class="t"><b>${c.n}</b><small>${i==="xunta"?D.xunta.length+" elementos":c.d}</small></span><input type="checkbox" class="sw" data-k="${i}"${k[i]?" checked":""}></label>`).join("")+
  `<label class="campo">Mapa de fondo<select id="vM">${Object.entries(MAPAS).map(([i,m])=>`<option value="${i}"${i===D.aj.mapa?" selected":""}>${m.n}</option>`)}</select></label>
  <label class="campo">Buscar sitios hasta<select id="vR">${[500,1000,2000,5000].map(r=>`<option value="${r}"${r===D.aj.radio?" selected":""}>${r<1000?r+" m":r/1000+" km"} alrededor</option>`)}</select></label>
